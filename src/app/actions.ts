@@ -3,12 +3,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { revalidatePath } from "next/cache";
 import { deleteProject, insertProject } from "@/lib/db";
-
-const execFileAsync = promisify(execFile);
 
 export type AddProjectState = { error?: string } | undefined;
 
@@ -47,21 +43,33 @@ export async function removeProject(formData: FormData) {
   revalidatePath("/");
 }
 
-/** Opens the native macOS folder dialog on the machine running the server. */
-export async function pickFolder(): Promise<{ path?: string; error?: string }> {
-  if (process.platform !== "darwin") {
-    return { error: "Chọn thư mục bằng hộp thoại chỉ hỗ trợ macOS." };
-  }
+export type DirListing = {
+  dir: string;
+  parent: string | null;
+  entries: string[];
+  error?: string;
+};
+
+/** Lists sub-folders of `dir` (default: home) on the machine running the server. Hidden folders skipped. */
+export async function listDirs(dir?: string): Promise<DirListing> {
+  const target = path.resolve(dir && path.isAbsolute(dir) ? dir : os.homedir());
+  const parent = path.dirname(target) === target ? null : path.dirname(target);
   try {
-    const { stdout } = await execFileAsync("osascript", [
-      "-e",
-      'POSIX path of (choose folder with prompt "Chọn thư mục dự án")',
-    ]);
-    const picked = stdout.trim().replace(/\/$/, "");
-    return picked ? { path: picked } : {};
-  } catch (e) {
-    // User pressed Cancel: osascript exits with "User canceled" (-128).
-    if (String((e as Error).message).includes("-128")) return {};
-    return { error: "Không mở được hộp thoại chọn thư mục." };
+    const entries = fs
+      .readdirSync(target, { withFileTypes: true })
+      .filter((d) => !d.name.startsWith(".") && (d.isDirectory() || (d.isSymbolicLink() && isDir(path.join(target, d.name)))))
+      .map((d) => d.name)
+      .sort((a, b) => a.localeCompare(b));
+    return { dir: target, parent, entries };
+  } catch {
+    return { dir: target, parent, entries: [], error: "Không đọc được thư mục này." };
+  }
+}
+
+function isDir(p: string) {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
   }
 }

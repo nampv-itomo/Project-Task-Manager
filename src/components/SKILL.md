@@ -84,7 +84,7 @@ Per-component notes below.
 ## add-project-form.tsx / remove-project-button.tsx / refresh-button.tsx (client)
 - The `<form>` stays native (posts the `addProject` Server Action); `Stack`/
   `HStack` own all spacing — no grid `className`. `TextInput` carries the
-  shared `status` error; `pickFolder` runs in a `useTransition`.
+  shared `status` error; `Chọn thư mục…` opens `folder-picker-dialog.tsx` (server-side folder browser via `listDirs`, macOS/Linux, hidden dirs skipped; header/footer fixed, list scrolls).
 - `AddProjectForm` is **one single line** (name · path · `Chọn thư mục…` ·
   `Thêm dự án`): `HStack wrap="nowrap" align="end"`, the name field fixed at
   `width="14rem"`, the path field absorbing the leftover width with

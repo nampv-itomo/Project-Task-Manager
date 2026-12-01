@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
-import { addProject, pickFolder } from "@/app/actions";
+import { useActionState, useState } from "react";
+import { addProject } from "@/app/actions";
+import { FolderPickerDialog } from "@/components/folder-picker-dialog";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Button } from "@astryxdesign/core/Button";
 import { HStack } from "@astryxdesign/core/HStack";
@@ -27,19 +28,9 @@ export function AddProjectForm() {
   const [state, action, pending] = useActionState(addProject, undefined);
   const [name, setName] = useState("");
   const [folder, setFolder] = useState("");
-  const [pickError, setPickError] = useState<string>();
-  const [picking, startPick] = useTransition();
+  const [open, setOpen] = useState(false);
 
-  const error = pickError ?? state?.error;
-
-  function onPick() {
-    setPickError(undefined);
-    startPick(async () => {
-      const res = await pickFolder();
-      if (res.path) setFolder(res.path);
-      if (res.error) setPickError(res.error);
-    });
-  }
+  const error = state?.error;
 
   return (
     <form action={action}>
@@ -63,9 +54,8 @@ export function AddProjectForm() {
         />
         <Button
           variant="secondary"
-          isLoading={picking}
-          label={picking ? "Đang chọn…" : "Chọn thư mục…"}
-          onClick={onPick}
+          label="Chọn thư mục…"
+          onClick={() => setOpen(true)}
         />
         <Button
           type="submit"
@@ -75,6 +65,12 @@ export function AddProjectForm() {
           label="Thêm dự án"
         />
       </HStack>
+      <FolderPickerDialog
+        isOpen={open}
+        onOpenChange={setOpen}
+        initialPath={folder}
+        onSelect={setFolder}
+      />
     </form>
   );
 }
