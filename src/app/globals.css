@@ -28,6 +28,9 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  /* `du-an` design faces (mockup: Space Grotesk headings, Space Mono code). */
+  --font-display: var(--font-space-grotesk), sans-serif;
+  --font-code: var(--font-space-mono), monospace;
 }
 
 /* Paint the area outside the AppShell frame (overscroll, the phone notch) with
@@ -63,6 +66,66 @@ body {
   .progress-ramp3 .astryx-progress-bar-fill { background-color: var(--color-progress-3); }
   .progress-ramp4 .astryx-progress-bar-fill { background-color: var(--color-progress-4); }
   .progress-ramp5 .astryx-progress-bar-fill { background-color: var(--color-progress-5); }
+}
+
+/* `du-an` design tokens — the /projects redesign paints with these instead of
+   the Astryx neutral theme (the mockup ships its own teal palette). Kept as
+   theme tokens (never scattered hex) so light/dark stay in one place; the
+   `dark:` variant keys off `.dark`, which `applyThemeMode` writes. */
+@theme {
+  --color-primary: #005c55;
+  --color-primary-container: #0f766e;
+  --color-on-primary: #ffffff;
+  --color-secondary: #904d00;
+  --color-secondary-container: #ffdcc3;
+  --color-on-secondary-container: #4d2600;
+  --color-success-ink: #15803d;
+  --color-success-container: #dcfce7;
+  --color-on-success-container: #14532d;
+  --color-warning-ink: #b45309;
+  --color-warning-container: #fef3c7;
+  --color-on-warning-container: #78350f;
+  --color-error-ink: #ba1a1a;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+  --color-surface-page: #f7f9fb;
+  --color-surface-rail: #f2f4f6;
+  --color-surface-card: #ffffff;
+  --color-surface-low: #f2f4f6;
+  --color-surface-container: #eceef0;
+  --color-surface-high: #e6e8ea;
+  --color-surface-variant: #d9e5e2;
+  --color-ink: #191c1e;
+  --color-ink-soft: #3e4947;
+  --color-outline: #6e7977;
+  --color-outline-soft: #bdc9c6;
+}
+
+.dark {
+  --color-primary: #80d5cb;
+  --color-primary-container: #0f766e;
+  --color-on-primary: #003733;
+  --color-secondary: #ffb77d;
+  --color-secondary-container: #904d00;
+  --color-on-secondary-container: #ffdcc3;
+  --color-success-container: #14532d;
+  --color-on-success-container: #dcfce7;
+  --color-warning-container: #78350f;
+  --color-on-warning-container: #fef3c7;
+  --color-error-ink: #ffb4ab;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+  --color-surface-page: #101415;
+  --color-surface-rail: #191c1e;
+  --color-surface-card: #0b0f10;
+  --color-surface-low: #191c1e;
+  --color-surface-container: #1d2022;
+  --color-surface-high: #272a2c;
+  --color-surface-variant: #3e4947;
+  --color-ink: #e0e3e5;
+  --color-ink-soft: #bdc9c6;
+  --color-outline: #889391;
+  --color-outline-soft: #3e4947;
 }
 
 /* Everything else is gone:

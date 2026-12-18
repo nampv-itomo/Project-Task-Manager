@@ -54,16 +54,74 @@ export function getDb(): Database.Database {
       status TEXT NOT NULL DEFAULT 'pending',
       attempts INTEGER NOT NULL DEFAULT 0,
       last_error TEXT
+    );
+    -- Daily completion counts for the overview velocity chart. Written by the
+    -- watch tick (runner.ts) after each scan; one row per local day.
+    CREATE TABLE IF NOT EXISTS daily_done (
+      day TEXT PRIMARY KEY,
+      done INTEGER NOT NULL DEFAULT 0
     );`);
     globalForDb.__ptmDb = db;
   }
   return globalForDb.__ptmDb;
 }
 
+/** Adds `delta` completed tasks to today's bucket (created on first write). */
+export function recordDailyDone(delta: number): void {
+  if (delta <= 0) return;
+  const day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+  getDb()
+    .prepare(
+      `INSERT INTO daily_done (day, done) VALUES (?, ?)
+       ON CONFLICT (day) DO UPDATE SET done = done + excluded.done`,
+    )
+    .run(day, delta);
+}
+
+/**
+ * The last `days` daily buckets, oldest first, zero-filled for days with no
+ * recorded completions — the overview velocity chart reads a continuous
+ * series even on quiet days.
+ */
+export function dailyDoneSeries(days = 7): { day: string; done: number }[] {
+  const rows = getDb()
+    .prepare("SELECT day, done FROM daily_done ORDER BY day DESC LIMIT ?")
+    .all(days) as { day: string; done: number }[];
+  const byDay = new Map(rows.map((r) => [r.day, r.done]));
+  const series: { day: string; done: number }[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86_400_000);
+    const day = d.toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+    series.push({ day, done: byDay.get(day) ?? 0 });
+  }
+  return series;
+}
+
 export function listProjects(): Project[] {
   return getDb()
     .prepare("SELECT * FROM projects ORDER BY created_at DESC, id DESC")
     .all() as Project[];
+}
+
+/** Row counts for the sidebar's nav badges (design: `Dự án 5`, `…thông báo 200`). */
+export function countProjects(): number {
+  const row = getDb().prepare("SELECT COUNT(*) AS n FROM projects").get() as { n: number };
+  return row.n;
+}
+
+export function countNotifications(): number {
+  const row = getDb()
+    .prepare("SELECT COUNT(*) AS n FROM notification_log")
+    .get() as { n: number };
+  return row.n;
+}
+
+/** Newest `spec_watch.last_checked_at`, for the sidebar's auto-check clock. */
+export function lastWatchCheck(): string | null {
+  const row = getDb()
+    .prepare("SELECT MAX(last_checked_at) AS t FROM spec_watch")
+    .get() as { t: string | null };
+  return row.t ?? null;
 }
 
 export function getProject(id: number): Project | undefined {
@@ -76,6 +134,16 @@ export function insertProject(name: string, projectPath: string): void {
   getDb()
     .prepare("INSERT INTO projects (name, path) VALUES (?, ?)")
     .run(name, projectPath);
+}
+
+export function updateProject(
+  id: number,
+  name: string,
+  projectPath: string,
+): void {
+  getDb()
+    .prepare("UPDATE projects SET name = ?, path = ? WHERE id = ?")
+    .run(name, projectPath, id);
 }
 
 export function deleteProject(id: number): void {

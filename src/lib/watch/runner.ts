@@ -1,7 +1,7 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { listProjects } from "../db.ts";
+import { listProjects, recordDailyDone } from "../db.ts";
 import { computeStats, listSpecSlugs, parseTasks } from "../specs.ts";
 import { diffSnapshots, isSpecCompleted } from "./diff.ts";
 import { buildCompletedMessage, buildDoneMessages, type SpecDelta } from "./format.ts";
@@ -220,6 +220,9 @@ export async function runWatchTick(): Promise<TickReport> {
   const checkedAt = nowSql();
   try {
     const projects = listProjects().map((project) => watchProject(project, checkedAt));
+    // Feed the overview velocity chart: today's bucket grows by every task the
+    // tick saw newly completed (baseline seeds never count — they are not news).
+    recordDailyDone(projects.reduce((n, p) => n + p.newlyDone, 0));
     const sent = await flushPendingNotifications();
     pruneNotifications(NOTIFICATION_HISTORY);
     console.log(

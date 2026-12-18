@@ -1,6 +1,19 @@
 # src/app — route map & shell
 
-Layout shell (`layout.tsx`): `<Providers>` → `AppShell` (`height="fill"`, `contentPadding={0}`, `sideNav={<AppNav />}`) → page. `AppShell` builds the skip link, the `<main>` landmark, the mobile nav drawer and the safe-area insets itself; `height="fill"` makes it 100dvh with independent scroll containers. Pages pad their own regions with `Layout`/`LayoutHeader`/`LayoutContent`/`LayoutPanel` token `padding` props — never add `px-*`/`py-*` classes to `<main>`.
+**One root layout, one sidebar for the whole app.** `src/app/layout.tsx` owns
+`<html>` (fonts, `lang="vi"`), the pre-paint theme + collapsed-rail scripts,
+`Providers` **and** the single `AppShell` + `AppNav` sidebar (`height="fill"`,
+`contentPadding={0}`, `sideNav={<AppNav counts autoCheck />}`) that every route
+inherits. There is **no** per-page rail: `/projects` paints only its main column
+and reuses this sidebar. `src/app/(shell)/_layout.tsx` is a leftover, renamed
+out of the way — Next.js only treats a file named `layout.tsx` as a layout, so
+it renders nothing; delete it if it stays unused.
+
+`AppShell` builds the skip link, the `<main>` landmark, the mobile nav drawer
+and the safe-area insets itself; `height="fill"` makes it 100dvh with
+independent scroll containers. Pages pad their own regions with
+`Layout`/`LayoutHeader`/`LayoutContent`/`LayoutPanel` token `padding` props —
+never add `px-*`/`py-*` classes to `<main>`.
 
 ## Astryx integration (UI toolkit)
 
@@ -16,22 +29,76 @@ The app is wired to the Astryx design system (`@astryxdesign/core` + `@astryxdes
 
 | Route | Screen | In left menu |
 |---|---|---|
-| `/` | Tổng quan: KPI toàn cục + tiến độ từng dự án | yes |
-| `/projects` | Dự án: thêm dự án + danh sách | yes |
+| `/` | Tổng quan: hero tiến độ toàn cục + 4 KPI + 3 chart (velocity/workload/donut) + bảng tiến độ dự án | yes |
+| `/projects` | Dự án: trang `du-an` design (main column only, dùng sidebar chung) | yes |
 | `/projects/[id]` | Detail của một dự án (danh sách spec) | no (breadcrumb → `/projects`) |
 | `/projects/[id]/specs/[slug]` | Spec + tasks | no (breadcrumb → project) |
 | `/notifications` | Lịch sử thông báo: mọi `notification_log` của mọi dự án, mới → cũ | yes |
 
-- `/notifications` is a **fixed-height board** like `/projects/[id]` (`Layout height="fill"`,
-  `contentWidth={960}`): `header` = `LayoutHeader` (title + footnote), `content` =
-  `LayoutContent` (the only scrolling region, holding `NotificationLog showProject`),
-  `footer` = `LayoutFooter hasDivider` pinned to the bottom edge with `HStack`:
-  `Trang x/y · hiển thị a–b/total` + `NotificationPagination` + `NotificationPageSize`
-  (Astryx `Selector`, `?size=`). Page size comes from `?size=` clamped by
-  `normalizeNotificationSize()` to `NOTIFICATIONS_PAGE_SIZES` (10/20/50/100, default
-  `NOTIFICATIONS_PER_PAGE` = 20); picking a size drops `page` (the old page number means
-  nothing at a new size), and `NotificationPagination` takes a `query` suffix (`&size=N`)
-  so the choice survives paging. A `?page=` past the last page still falls back to page 1.
+- `/notifications` is a **faithful port of the `lich-su-thong-bao` design mockup**
+  (`l_ch_s_th_ng_b_o_task_manager.html`), same recipe as `/` and `/projects`: a
+  `div.min-h-full` main column painted with the **`du-an` tokens in `globals.css`**
+  (raw `<div>`/`className` intentional; `astryx doctor` warnings expected). Header =
+  title + footnote + `DesignRefreshButton label="Làm mới"`; filter strip =
+  "Thông báo" heading + count badge + `DesignNotificationFilters` chips
+  (`Tất cả` / `Spec hoàn thành` / `Task hoàn thành` → `?kind=spec_completed|tasks_done`,
+  chips are `<Link>`s that drop `page` and keep `size`); body = the design's
+  **table-standard** (Thời gian · Dự án (Link) · Loại sự kiện pill · Spec & Task
+  (slug + task IDs + error/skip note) · Trạng thái pill `sent`/`error`/
+  `skipped_no_config`/`pending`); footer = `Trang x/y · hiển thị a–b/total` +
+  `DesignNotificationPageSize` (native `<select>`, `?size=`) + design pagination
+  (chevrons + 5-page window + `…` + last page, `ChevronLeftGlyph`/`ChevronRightGlyph`
+  from `icons.tsx`). Page size is clamped by `normalizeNotificationSize()` to
+  `NOTIFICATIONS_PAGE_SIZES` (10/20/50/100, default `NOTIFICATIONS_PER_PAGE` = 20);
+  picking a size drops `page` but keeps `kind`; `allNotifications(page, size, kind)`
+  owns the `?kind=` WHERE clause. A `?page=` past the last page still falls back to
+  page 1. The old Astryx `Layout`/`NotificationLog showProject`/`NotificationPagination`/
+  `NotificationPageSize` composition is gone from this page (the components still
+  exist for `/projects/[id]`).
+
+- `/` (overview, **faithful port of the `tong-quan` design mockup**
+  `t_ng_quan_task_manager.html`, same recipe as `/projects`): the page renders a
+  `div.min-h-full` main column (header + `DesignRefreshButton label="Làm mới dữ liệu"`,
+  hero banner card — overall % + done/pending/total pills + segmented teal/peach
+  `role="progressbar"` track + footnote naming completed projects and the backlog
+  owner — a 4-card KPI grid, a 3-chart `lg:grid-cols-12` row (5/4/3: velocity line
+  chart, true-scale workload bars, spec-health donut) and the per-project progress
+  **table** (name `Link` + path, spec count, mini progress bar + %, `done/total`,
+  status pill; Spec / Task / Trạng thái right-aligned). Styling comes from the
+  **`du-an` tokens in `globals.css`** (`--color-primary` teal, surfaces, ink,
+  outline, success/warning containers, `--color-secondary*` brown/peach added for
+  the charts); raw `<div>`/`className` here are intentional (the mockup is
+  hand-written Tailwind, not Astryx) — `astryx doctor` warnings on this page are
+  expected. Charts live in
+  `src/components/overview-charts.tsx` (`VelocityChart`, `WorkloadBars`, `SpecDonut`):
+  Server Components painting raw SVG with the same `du-an` token CSS variables
+  (`var(--color-primary)`, `--color-secondary*`, `--color-surface-*`, `--color-ink*`),
+  so they follow theme/mode with no JS; raw `<svg>`/`className`/inline `style` there are
+  deliberate escape hatches (Astryx has no chart component) and `astryx doctor` reports
+  them as warnings only. Velocity data is **real**: the watch tick calls
+  `recordDailyDone(Σ newlyDone)` (`src/lib/watch/runner.ts`) into the `daily_done`
+  table (`src/lib/db.ts`: `recordDailyDone`, `dailyDoneSeries(7)`, zero-filled, UTC+7
+  day keys); baseline seeds never count. Spec-health buckets: done = 100%, near =
+  >90% and <100%, active = rest.
+
+- `/projects` is a **faithful port of the `du-an` design mockup**
+  (`d_n_task_manager.html`) for its **content only** — the sidebar is the shared
+  `AppNav` from the root layout, never a second rail. The page renders a
+  `div.min-h-full` main column (header +
+  `DesignRefreshButton label="Quét lại tất cả"`, "Thêm dự án" card wrapping
+  `DesignAddProjectForm` — the mockup's 12-col grid form — and one card per
+  project: name `Link` + status pill (`error` missing folder / neutral
+  `Chưa có specs/` / `success` "100% Hoàn thành" / `warning` "N% · Còn M task")
+  + code path, right side `N spec · done/total task` + the **shared**
+  `EditProjectButton`/`RemoveProjectButton` (Astryx dialogs still work inside
+  the design page), full-width `role="progressbar"` track under the row).
+  Styling comes from the **`du-an` tokens in `globals.css`** (`--color-primary`
+  teal `#005C55`, surfaces, ink, outline, success/warning/error containers;
+  `.dark` overrides them — `.dark` is written by `applyThemeMode` pre-paint),
+  plus `--font-display` (Space Grotesk) / `--font-code` (Space Mono) loaded in
+  `layout.tsx` via `next/font`. Raw `<div>`/`className` here are intentional
+  (the mockup is hand-written Tailwind, not Astryx); `astryx doctor` warnings
+  on this page are expected. The other routes keep the Astryx shell untouched.
 
 Invariants:
 - Menu active item is derived from `usePathname()`; `/projects/[id]` keeps "Dự án" active.
@@ -39,56 +106,52 @@ Invariants:
 - Detail routes are not menu items; they navigate back through breadcrumbs **and** an explicit `Back` button (see the spec page below).
 - Thống kê chỉ lấy từ chuẩn Spec Kit (`listSpecs()` đọc `specs/<slug>/tasks.md`). Không còn route `/projects/[id]/tasks/[slug]`, không có screen nào hiển thị số liệu `tasks/<slug>/todo.md`; `/projects` chỉ render `specCount` + `StatsBadges` của spec.
 
-- `/projects/[id]` is a **fixed-height board**: `AppShell height="fill"` gives `<main>` the viewport height and `Layout height="fill"` fills it — no hand-rolled `--content-h` measurement in `globals.css` any more, and mobile behaves the same as desktop (no breakpoint special-casing).
-  - `header` = `LayoutHeader` (breadcrumbs + project name/path + `StatsBadges`), `content` = `LayoutContent` (scrollable) with the `List` of specs only; `end` = `LayoutPanel width={380}` with `AutoCheckLine` then `NotificationLog` (scrolls in place, heading stays). Each spec is a `ListItem`: slug (`type="code"`, `maxLines={1}`) left, `done/total` badge right (`—` when no `tasks.md`), and `RowProgress` (stock `ProgressBar`, `isLabelHidden`) as the row's second line — % stays double-encoded (bar width + badge text), colour never the sole channel. **Specs are the only progress source on every screen** — this page imports `listSpecs` only; the old `<project>/tasks/<slug>/todo.md` feature and its `/projects/[id]/tasks/[slug]` route are removed.
+- `/projects/[id]` is a **faithful port of the `chi-ti-du-an` design mockup**
+  (`chi_ti_t_d_n_jam_task_manager.html`), same recipe as `/projects` and `/`: a
+  `div.min-h-full` main column painted with the **`du-an` tokens in
+  `globals.css`** (raw `<div>`/`className` intentional; `astryx doctor` warnings
+  expected). The old Astryx `Layout`/`List`/`AutoCheckLine`/`NotificationLog`
+  composition is gone from this page (those components still exist for
+  `/projects/[id]/specs/[slug]`). Layout: breadcrumb nav + header (name `h1` +
+  warning/success pill `N% · Còn M task` + code path + `DesignRefreshButton
+  label="Làm mới"`); progress summary banner card (`done / total` + done/pending/
+  total pills + full-width `role="progressbar"` track); `lg:grid-cols-12` split —
+  specs list (8 cols: heading + count badge + "N đã hoàn tất · M đang triển khai"
+  + one card per spec, `Link` rows with slug (code font), `done/total` pill
+  (`—` when no `tasks.md`, success when 100%, warning + `Đang chạy` badge when
+  partial) and a 1.5px mini progress bar; active spec row gets `bg-surface-low`
+  + bold primary slug) and right rail (4 cols: **Auto-check** card — cycle pill,
+  tracked/checked/changed rows via `formatWatchTime`, footnote; **Thông báo gần
+  đây** card — count badge + 10 rows of kind label · slug/task-ids · time).
+  **Specs are the only progress source** — the page imports `listSpecs` only;
+  the old `<project>/tasks/<slug>/todo.md` feature and its
+  `/projects/[id]/tasks/[slug]` route remain removed.
 
-- `/projects/[id]/specs/[slug]` header row: `‹ Back` (`Button variant="ghost"
-  size="sm"`, `icon={<Icon icon="chevronLeft" />}`, `href={`/projects/${id}`}`)
-  sits left of the slug `h1` in an `HStack`, `RefreshButton` stays on the right.
-  It is an **`href` Button, not `router.back()`** — `Button`'s `href` renders
-  through `providers.tsx`'s `LinkProvider` → Next `<Link>`, so it is a plain URL
-  navigation the server re-renders and it always lands on the project's spec
-  list regardless of where the user came from (a deep link, a filter tab, an
-  auto-refresh). `chevronLeft` is an Astryx semantic `IconName`, so it needs no
-  `icons.tsx` lucide wrapper.
-- `/projects/[id]/specs/[slug]` phases render as an Astryx `CollapsibleGroup`
-  (`type="multiple"`, `hasDividers`, `density="compact"`, `defaultValue={[]}` =
-  every phase collapsed on load, the old `<details>` default). Each phase is a
-  `Collapsible` whose `trigger` is the phase title plus a `done/total` badge
-  (badge counts the phase's **full** task stats, never the filtered list). When
-  the "Chưa xong" filter is active the badge label flips to `pending/total`.
-  Open/closed state lives inside `Collapsible`/`CollapsibleGroup`'s own client
-  boundary — the page stays a Server Component (Astryx components carry their
-  own `"use client"`, children arrive as an RSC payload), so there is no
-  hand-rolled `<details>`/`<summary>` and no `border-*`/`bg-*` classes any more.
-  - The trigger row carries the **same `RowProgress` bar as the spec rows** on
-    `/projects/[id]` (`stats` prop = the phase's **full** stats, never the
-    filtered subset); under the "Chưa xong" filter only the badge label flips to
-    `pending/total` while the bar keeps showing **completed** %.
-  - Task notes render as a per-row `Collapsible` with **no `value`**, so
-    `useCollapsible` does not coordinate it with the phase accordion — each row
-    keeps its own open state.
-  - Filters are `SpecFilterTabs` (`src/components/spec-filter-tabs.tsx`):
-    anchor tabs → `?status=done|pending`, so filtering deep-links, survives
-    Back, and stays server-rendered.
-  - The page mounts `<AutoRefresh intervalMs={job.intervalMs} enabled={job.enabled} />`
-    (`auto-refresh.tsx`): same interval as the auto-check job, so the phase list
-    + `AutoCheckLine` follow each tick; `router.refresh()` reconciles the same
-    tree position, so scroll and an expanded phase's open state survive. Pauses
-    while the tab is hidden. `AutoCheckLine` gets `autoRefreshing` so its
-    footnote matches. Manual `↻ Làm mới` stays for instant refresh.
-    `/projects/[id]` deliberately has **no** auto-refresh (manual only).
-- `/projects/[id]/specs/[slug]` region split: the top block (breadcrumbs, `‹ Back`
-  + slug `h1` + `RefreshButton`, `StatsBadges`, `AutoCheckLine`, `SpecFilterTabs`)
-  is `topBlock`, rendered in `Layout`'s **`header`** slot (`LayoutHeader padding={4}`)
-  so it still spans the **full** row; `Layout` sets **no** `contentWidth` —
-  `/projects/[id]` doesn't either, and a capped width centred this page, giving
-  it visibly wider left/right gutters than the spec list. Both pages now share
-  the same gutter: full `<main>` width minus each slot's own `padding={4}`; only the phase
-  `CollapsibleGroup` goes into `content` (`LayoutContent padding={4}`), and the
-  `SpecSwitcher` `LayoutPanel` sits in `start` — i.e. **opposite the phase list
-  alone**, no longer running up the left edge beside the title. `start` is
-  `spec.hasTasks && …`, so the no-`tasks.md` `EmptyState` keeps the old
-  full-width single column. `SpecSwitcher` rows use `Text type="code" size="sm"
-  weight="semibold"` (bigger + bolder than the page's other code text) so the
-  spec names read as the primary left-hand list.
+- `/projects/[id]/specs/[slug]` is a **faithful port of the `chi-ti-spec`
+  design mockup** (`chi_ti_t_spec_008_phieu_dich_vu_task_manager.html`), same
+  recipe as `/projects` and `/projects/[id]`: a `div.min-h-full` main column
+  painted with the **`du-an` tokens in `globals.css`** (raw `<div>`/`className`
+  intentional; `astryx doctor` warnings expected). The old Astryx
+  `Layout`/`CollapsibleGroup`/`SpecSwitcher`/`SpecFilterTabs`/`AutoCheckLine`
+  composition is gone from this page (`spec-switcher.tsx` and
+  `spec-filter-tabs.tsx` were deleted; `AutoCheckLine`/`NotificationLog` still
+  exist for other screens). Layout: breadcrumb nav + header (`‹ Back` link +
+  mono slug `h1` + warning/success pill `N% · done/total` +
+  `DesignRefreshButton label="Làm mới"`); progress + auto-check strip (done/
+  pending/total pills · `Chu kỳ / Kiểm tra / Thay đổi` mono line via
+  `formatWatchTime` · full-width `role="progressbar"` track); filter tabs
+  (`role="tablist"` of `<Link>`s → `?status=done|pending`, so filtering
+  deep-links, survives Back and stays server-rendered); `lg:grid-cols-12`
+  split — `DesignSpecSwitcher` (3 cols: `{project} · Specs` card, one mono
+  `<Link>` row per spec, current slug = `aria-current="page"` +
+  `bg-surface-variant` bold primary) and phases (9 cols). Phases are native
+  `<details>`/`<summary>` (the mockup's own pattern; first phase `open`):
+  summary row = title + `done/total` pill (success at 100%, warning otherwise)
+  + 1.5px progress bar; the badge counts the phase's **full** stats, and under
+  the "Chưa xong" filter the label flips to `pending/total` while the bar keeps
+  showing completed %. Task rows: ✓/○ glyph (with `sr-only` status text) ·
+  mono task ID + tag pills · title · notes list. The page still mounts
+  `<AutoRefresh intervalMs={job.intervalMs} enabled={job.enabled} />` —
+  `router.refresh()` reconciles the same tree position, so scroll and an open
+  `<details>` survive each tick. `/projects/[id]` deliberately has **no**
+  auto-refresh (manual only).

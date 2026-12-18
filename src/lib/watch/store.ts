@@ -215,16 +215,21 @@ export function recentNotifications(projectId: number, limit = 10): Notification
 export function allNotifications(
   page = 1,
   pageSize = NOTIFICATIONS_PER_PAGE,
+  kind?: NotificationRow["kind"],
 ): { rows: NotificationRow[]; total: number } {
   const db = getDb();
   const size = Math.max(1, Math.floor(pageSize) || NOTIFICATIONS_PER_PAGE);
   const current = Math.max(1, Math.floor(page) || 1);
+  // The design's filter strip (`Tất cả` / `Spec hoàn thành` / `Task hoàn thành`)
+  // is a `?kind=` URL param, so the count and the page share one WHERE clause.
+  const where = kind ? " WHERE kind = ?" : "";
+  const args: (string | number)[] = kind ? [kind] : [];
   const { n } = db
-    .prepare("SELECT COUNT(*) AS n FROM notification_log")
-    .get() as { n: number };
+    .prepare(`SELECT COUNT(*) AS n FROM notification_log${where}`)
+    .get(...args) as { n: number };
   const rows = db
-    .prepare("SELECT * FROM notification_log ORDER BY id DESC LIMIT ? OFFSET ?")
-    .all(size, (current - 1) * size) as LogRow[];
+    .prepare(`SELECT * FROM notification_log${where} ORDER BY id DESC LIMIT ? OFFSET ?`)
+    .all(...args, size, (current - 1) * size) as LogRow[];
   return { rows: rows.map(toLogRow), total: n };
 }
 

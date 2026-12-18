@@ -9,7 +9,8 @@ invariants in `src/app/SKILL.md`). Primitives in use: `Button`, `IconButton`,
 `TabList`/`Tab`, `SideNav*`, `Layout`/`LayoutHeader`/`LayoutContent`/`LayoutPanel`,
 `AppShell`, `Breadcrumbs`, `Collapsible`/`CollapsibleGroup`, `Grid`, `Card`.
 Where the neutral theme's `IconName` union lacks a semantic name
-(`dashboard`/`folder`/`moon`/`sun`/`refresh`/`plus`), `icons.tsx` feeds a
+(`dashboard`/`folder`/`moon`/`sun`/`refresh`/`plus`/`brand`/`folder-open`/`file-text`/
+`check-circle`/`clipboard-list`), `icons.tsx` feeds a
 **lucide-react** component into Astryx `Icon`'s `icon` slot (`astryx docs
 icons`: a meaning not in the semantic list takes an SVG component directly).
 
@@ -36,7 +37,34 @@ not failures, and they are intentional):
 
 Per-component notes below.
 
+## design-* components — the `du-an` design's /projects page (non-Astryx)
+- `design-notification-filters.tsx` (client) — the `lich-su-thong-bao` design's
+  filter strip: `DesignNotificationFilters` renders the three chips as `<Link>`s
+  (`?kind=`, drops `page`, keeps `size`) so filtering deep-links and the page
+  stays a Server Component; `DesignNotificationPageSize` is the `?size=` picker
+  kept as a token-styled native `<select>` (the mockup has no such control but
+  the app's 10/20/50/100 contract stays; it keeps the active `kind`).
+- `design-spec-switcher.tsx` — the `chi-ti-spec` design's left spec list
+  (`/projects/[id]/specs/[slug]`): a 3-col card (`{project} · Specs` heading +
+  count) of mono `<Link>` rows, current slug = `aria-current="page"` +
+  `bg-surface-variant` bold primary. Server Component, serializable props only.
+  It replaces the old Astryx `spec-switcher.tsx` (deleted).
+- `design-add-project-form.tsx`, `design-refresh-button.tsx`
+  are faithful ports of the mockup's add-project form / header button
+  (the mockup's rail is **not** ported — `app-nav.tsx` is the app's only
+  sidebar),
+  painted with the `du-an` tokens in `globals.css` (raw Tailwind utilities on
+  token-backed classes — deliberate escape hatches, see `src/app/SKILL.md`).
+  They share the app's real behaviour: `setThemeMode` for the theme switch,
+  `addProject`/`FolderPickerDialog` for the form, `router.refresh()` for the
+  refresh button, and the shared `EditProjectButton`/`RemoveProjectButton`
+  (Astryx dialogs) on each project card. `icons.tsx` also exports raw lucide
+  glyphs (`FolderOpenGlyph`, `PlusGlyph`, `ChevronLeftGlyph`, `ChevronRightGlyph`)
+  for these pages.
+
 ## app-nav.tsx (client) — `SideNav` in `AppShell`'s `sideNav` slot
+- `resizable={false}`: the `du-an` design's rail is a fixed 256px column
+  (mockup `lg:w-64`), so the drag-resize handle is off; collapse stays.
 - Collapsed state lives on `<html data-sidebar-collapsed="1|0">`, not in React
   state: `layout.tsx`'s pre-paint script restores it from
   `localStorage["sidebar-collapsed"]` before first paint (no flash, no hydration
@@ -51,6 +79,13 @@ Per-component notes below.
 - Menu items: `NAV_ITEMS` = `/` Tổng quan, `/projects` Dự án; `SideNavItem`
   `as={Link}`, `isSelected` from `usePathname()` (`/projects/[id]` keeps
   "Dự án" active).
+- Optional props feed the redesign's chrome: `counts?: NavCounts` (`totalProjects`,
+  `totalNotifications`) render as `SideNavItem` `endContent` code badges, and
+  `autoCheck?: NavAutoCheck` (`intervalMs`, `lastCheckedAt`, `enabled`) renders the
+  footer block (divider + `StatusDot` + "Auto-check · Ns" + last-check clock from
+  `formatWatchClock()` + the "Đồng bộ tự động…" note), matching the design's rail
+  footer. `layout.tsx` computes both server-side (`countProjects`,
+  `countNotifications`, `lastWatchCheck`, `watchStatus`) and passes them down.
 - `ThemeToggle` position: `SideNavHeading`'s `headerEndContent` slot — the
   **top-right of the sidebar**, beside the "Task Manager" heading. That slot is
   `hidden` when the rail collapses, so `footerIcons` renders a second
@@ -73,13 +108,11 @@ Per-component notes below.
   disagree with the markup the server sent. The glyph stays CSS-driven (see the
   escape hatch above).
 
-## spec-filter-tabs.tsx (client) — anchor tabs
-- A `TabList` strip whose `Tab`s navigate by `href` (`?status=done|pending`) so
-  filtering is still a plain URL navigation that deep-links and survives Back —
-  the page stays server-rendered. `role` is left unset (nav-landmark mode is the
-  only mode where `href` works); `onChange` is a no-op present solely to keep
-  the strip keyboard-navigable. Takes only serializable props (`value`, `base`,
-  `options`) so a Server Component can render it.
+## spec-filter-tabs.tsx — deleted
+- The `chi-ti-spec` design port renders the filter strip inline on
+  `/projects/[id]/specs/[slug]` (a `role="tablist"` row of `<Link>`s →
+  `?status=done|pending`), so this component was removed along with the old
+  Astryx `spec-switcher.tsx`.
 
 ## add-project-form.tsx / remove-project-button.tsx / refresh-button.tsx (client)
 - The `<form>` stays native (posts the `addProject` Server Action); `Stack`/
@@ -94,21 +127,39 @@ Per-component notes below.
   `{ flexGrow: 1 }` objects fail `tsc` — token-backed Tailwind utilities on
   `containerClassName` are the way to flex a field.
 - `RemoveProjectButton` confirms with `AlertDialog` before `deleteProject`.
+- `edit-project-button.tsx` (client): per-row `Sửa` ghost Button opening a `Dialog`
+  (`purpose="form"`) with a native `<form>` posting `updateProjectAction`
+  (`useActionState`); name + path pre-filled, path re-pickable through
+  `FolderPickerDialog`. Server action validates the path like `addProject`
+  (absolute, exists, `~` expanded, UNIQUE → "Đường dẫn này đã được thêm.") and
+  revalidates `/` + `/projects/[id]`; `db.updateProject()` does the UPDATE.
 - `RefreshButton` = secondary `Button` + `useTransition` → `router.refresh()`;
   `isLoading` shows the pending state. Server pages read fresh data on refresh.
 
 ## progress.tsx (server components, read-only)
-- `StatsBadges({ stats })` — done/pending/total pills + `ProgressBar` with the
-  `N%` value label for one aggregate (page-level totals).
+- `StatsPills({ stats })` — done/pending/total pills (thousands-separated via a
+  module-level `Intl.NumberFormat`); `RampProgressBar({ stats })` — the
+  progress-ramp bar (bucket from `pct`, `isLabelHidden`) without a value label,
+  shared by the overview hero and the per-project table rows; `StatsBadges({ stats })`
+  composes pills + a labelled ramp bar for one aggregate (page-level totals).
 - `RowProgress({ stats })` — the **row** bar shared by spec rows
-  (`/projects/[id]`) and phase rows (`/projects/[id]/specs/[slug]`): stock
-  `ProgressBar` (`isLabelHidden`, variants neutral/accent/success by %), always
-  called with **full** stats, never a filtered subset. It replaced the old
+  (`/projects/[id]`) and phase rows (`/projects/[id]/specs/[slug]`): delegates to
+  `RampProgressBar`, always called with **full** stats, never a filtered subset. It replaced the old
   bespoke `ProgressFill` (purple→green hue ramp painted behind row text):
   `List`/`ListItem` expose no full-bleed background slot and `ProgressBar`
   exposes no `className`, and stock variants drop the AA-over-pastel-fill
   problem. `%` stays multi-encoded (bar width + `done/total` badge), so colour
   is never the sole channel.
+- `overview-charts.tsx` (server components) — the `/` overview's three
+  charts (`VelocityChart` area+line of daily completions, `WorkloadBars` true-scale
+  stacked bars, `SpecDonut` spec-health donut). Raw SVG painted
+  with the **`du-an` design tokens** from `globals.css` (`var(--color-primary)`
+  teal, `--color-secondary*` brown/peach, `--color-surface-*`, `--color-ink*`,
+  `--color-outline*`) so charts follow the theme and `.dark` mode with no JS;
+  every segment carries its number as text (colour never the sole channel).
+  Data: `dailyDoneSeries()` from `src/lib/db.ts`, fed by the watch tick.
+  Exports `CHART_DONE_COLOR` / `CHART_PENDING_COLOR` / `CHART_BROWN_COLOR` /
+  `CHART_NEAR_COLOR` for the page's donut slices.
 - **Invariant — these stay Server Components, so they must not pass a function
   prop to an Astryx Client Component** (`ProgressBar.formatValueLabel`,
   `Table` renderers, …): React serialises props across the server→client

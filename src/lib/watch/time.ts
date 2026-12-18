@@ -8,6 +8,21 @@ function parse(raw: string): Date | null {
 }
 
 /**
+ * Clock-only (`HH:mm`, UTC+7) variant for tight spots like the sidebar's
+ * auto-check footer, where the design shows a time and no date.
+ */
+export function formatWatchClock(raw: string | null): string {
+  if (!raw) return "—";
+  const date = parse(raw);
+  if (!date) return "—";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: WATCH_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+/**
  * Render a watch timestamp for the UI.
  * Unknown or missing input becomes a visible marker — a page must never show a
  * blank where "chưa kiểm tra" belongs.

@@ -1,7 +1,17 @@
+"use client";
+
+import type React from "react";
 import { Icon } from "@astryxdesign/core/Icon";
 import {
   Bell,
+  Boxes,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  FileText,
   Folder,
+  FolderOpen,
   LayoutDashboard,
   Moon,
   Plus,
@@ -50,4 +60,52 @@ export function RefreshIcon() {
 
 export function PlusIcon() {
   return <Icon icon={Plus} />;
+}
+
+/** Brand mark in the sidebar heading (design: `deployed_code` tile). */
+export function BrandIcon() {
+  return <Icon icon={Boxes} />;
+}
+
+// KPI card glyphs (design: folder_open / description / check_circle /
+// pending_actions), one per overview metric. `color` picks the semantic ink.
+type IconColor = React.ComponentProps<typeof Icon>["color"];
+
+export function FolderOpenIcon({ color }: { color?: IconColor }) {
+  return <Icon icon={FolderOpen} color={color} />;
+}
+
+/**
+ * Raw lucide glyphs for the `du-an` design pages, which paint with their own
+ * Tailwind token classes instead of Astryx `Icon` slots (see
+ * `design-nav.tsx` / `design-add-project-form.tsx`). Size is fixed per the
+ * mockup (18px); colour inherits from the button's `text-*` class.
+ */
+export function FolderOpenGlyph() {
+  return <Folder size={18} aria-hidden="true" />;
+}
+
+export function PlusGlyph() {
+  return <Plus size={18} aria-hidden="true" />;
+}
+
+/** Pagination chevrons for the design pages (mockup: `chevron_left/right`). */
+export function ChevronLeftGlyph() {
+  return <ChevronLeft size={18} aria-hidden="true" />;
+}
+
+export function ChevronRightGlyph() {
+  return <ChevronRight size={18} aria-hidden="true" />;
+}
+
+export function FileTextIcon({ color }: { color?: IconColor }) {
+  return <Icon icon={FileText} color={color} />;
+}
+
+export function CheckCircleIcon({ color }: { color?: IconColor }) {
+  return <Icon icon={CheckCircle2} color={color} />;
+}
+
+export function ClipboardListIcon({ color }: { color?: IconColor }) {
+  return <Icon icon={ClipboardList} color={color} />;
 }

@@ -1,12 +1,17 @@
-import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
 import { cookies } from "next/headers";
-import { Geist, Geist_Mono } from "next/font/google";
-import { AppShell } from "@astryxdesign/core/AppShell";
+import { Geist, Geist_Mono, Space_Grotesk, Space_Mono } from "next/font/google";
 import { THEME_COOKIE_KEY, themeInitScript, type ThemeMode } from "@/lib/theme-mode";
-import "./globals.css";
+import { countNotifications, countProjects, lastWatchCheck } from "@/lib/db";
+import { watchStatus } from "@/lib/watch/start";
+import { AppShell } from "@astryxdesign/core/AppShell";
 import { AppNav } from "@/components/app-nav";
+import "./globals.css";
 import { Providers } from "./providers";
 
+// The `du-an` design faces (Space Grotesk headings, Space Mono code) and the
+// Geist defaults are loaded app-wide, so both the Astryx shell routes and the
+// design-painted `/projects` page can use them.
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -17,26 +22,17 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Project Task Manager",
-  description: "Theo dõi task Spec Kit của các dự án local",
-};
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
+  subsets: ["latin", "vietnamese"],
+  weight: ["500", "600", "700"],
+});
 
-// `viewport-fit=cover` lets AppShell draw under the phone status bar and keep
-// its header items + the end of the content inside the device safe area.
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-};
-
-// `themeInitScript` (the string lives in `src/lib/theme-mode.ts`, next to the
-// keys it reads) seeds `.dark` + `data-theme` **before** paint, because `Theme`
-// only syncs them once it hydrates.
-
-// Seeds the collapsed rail state so `AppNav`'s external store reads the right
-// value as soon as it hydrates (see `src/components/app-nav.tsx`).
-const sidebarInitScript = `try{if(localStorage.getItem("sidebar-collapsed")==="1")document.documentElement.dataset.sidebarCollapsed="1"}catch(e){}`;
+const spaceMono = Space_Mono({
+  variable: "--font-space-mono",
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "700"],
+});
 
 /**
  * The light/dark mode the server renders `Theme` with — the `theme` cookie is
@@ -58,31 +54,45 @@ async function seedThemeMode(): Promise<ThemeMode | undefined> {
   }
 }
 
+// Seeds the collapsed rail state so `AppNav`'s external store reads the right
+// value as soon as it hydrates (see `src/components/app-nav.tsx`).
+const sidebarInitScript = `try{if(localStorage.getItem("sidebar-collapsed")==="1")document.documentElement.dataset.sidebarCollapsed="1"}catch(e){}`;
+
 /**
- * Shell = `AppShell` (skip link + `<main>` landmark + mobile nav drawer are
- * built in) with `AppNav` in the `sideNav` slot. `height="fill"` makes the
- * shell 100dvh with independent scroll containers, so `/projects/[id]` can be
- * a fixed-height dashboard without a hand-rolled `--content-h` measurement.
- * `contentPadding` stays 0: every page pads its own region (token `padding`
- * prop), which is what let the old `md:px-[100px]` shell padding go away.
- * `Providers` must wrap `AppShell` — `Theme` + `LinkProvider` style the shell
- * and its navigation, not just the page content.
+ * Root layout — the app-wide shell every route shares: `<html>` (fonts,
+ * `lang="vi"`), the pre-paint theme + sidebar scripts and `Providers` (Astryx
+ * `Theme` + `LinkProvider`). The one sidebar of the whole app lives here:
+ * `AppShell` (skip link + mobile drawer) with `AppNav` in its `sideNav` slot,
+ * painted per the `du-an` design. Routes only supply their own content —
+ * there is no second, per-page rail anywhere.
  */
-export default async function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
   const initialMode = await seedThemeMode();
-  // The only `className` left in the shell: `next/font` **requires** its
-  // variable classes on `<html>` (no component prop can carry them), and
-  // `AppShell height="fill"` sizes itself with `100dvh`, so the old
-  // `h-full` / `min-h-full` / `antialiased` utilities are gone —
-  // `core/reset.css` already antialiases. `./globals.css` stays because Next.js
-  // only allows global CSS in a root layout.
+  const watch = watchStatus();
   return (
-    <html lang="vi" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html
+      lang="vi"
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} ${spaceMono.variable}`}
+    >
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: sidebarInitScript }} />
         <Providers initialMode={initialMode}>
-          <AppShell height="fill" contentPadding={0} sideNav={<AppNav />}>
+          <AppShell
+            height="fill"
+            contentPadding={0}
+            sideNav={
+              <AppNav
+                counts={{ projects: countProjects(), notifications: countNotifications() }}
+                autoCheck={{
+                  enabled: watch.enabled,
+                  intervalMs: watch.intervalMs,
+                  lastCheckedAt: lastWatchCheck(),
+                }}
+              />
+            }
+          >
             {children}
           </AppShell>
         </Providers>
