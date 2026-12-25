@@ -62,7 +62,7 @@ The app is wired to the Astryx design system (`@astryxdesign/core` + `@astryxdes
   hero banner card — overall % + done/pending/total pills + segmented teal/peach
   `role="progressbar"` track + footnote naming completed projects and the backlog
   owner — a 4-card KPI grid, a 3-chart `lg:grid-cols-12` row (5/4/3: velocity line
-  chart, true-scale workload bars, spec-health donut) and the per-project progress
+  chart, per-project completion workload bars, spec-health donut) and the per-project progress
   **table** (name `Link` + path, spec count, mini progress bar + %, `done/total`,
   status pill; Spec / Task / Trạng thái right-aligned). Styling comes from the
   **`du-an` tokens in `globals.css`** (`--color-primary` teal, surfaces, ink,
@@ -79,7 +79,8 @@ The app is wired to the Astryx design system (`@astryxdesign/core` + `@astryxdes
   `recordDailyDone(Σ newlyDone)` (`src/lib/watch/runner.ts`) into the `daily_done`
   table (`src/lib/db.ts`: `recordDailyDone`, `dailyDoneSeries(7)`, zero-filled, UTC+7
   day keys); baseline seeds never count. Spec-health buckets: done = 100%, near =
-  >90% and <100%, active = rest.
+  >90% and <100%, active = ≤90%, empty = no tasks (missing/empty `tasks.md`);
+  the four buckets always add up to the spec count.
 
 - `/projects` is a **faithful port of the `du-an` design mockup**
   (`d_n_task_manager.html`) for its **content only** — the sidebar is the shared

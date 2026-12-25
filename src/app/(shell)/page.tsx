@@ -8,6 +8,7 @@ import {
   WorkloadBars,
   CHART_BROWN_COLOR,
   CHART_DONE_COLOR,
+  CHART_EMPTY_COLOR,
   CHART_NEAR_COLOR,
   type DonutSlice,
   type VelocityPoint,
@@ -57,10 +58,12 @@ export default function Home() {
     (s) => s.total > 0 && s.done < s.total && s.done / s.total > 0.9,
   ).length;
   const specActive = allSpecStats.filter((s) => s.total > 0 && s.done / s.total <= 0.9).length;
+  const specEmpty = allSpecStats.filter((s) => s.total === 0).length;
   const donutSlices: DonutSlice[] = [
     { label: "Hoàn thành 100%", count: specDone, color: CHART_DONE_COLOR },
     { label: "Sắp xong (>90%)", count: specNear, color: CHART_NEAR_COLOR },
     { label: "Đang triển khai", count: specActive, color: CHART_BROWN_COLOR },
+    { label: "Chưa có task", count: specEmpty, color: CHART_EMPTY_COLOR },
   ];
 
   // Velocity chart: real per-day completions recorded by the watch tick.
@@ -71,7 +74,7 @@ export default function Home() {
   const avg = Math.round(velocity.reduce((a, p) => a + p.value, 0) / velocity.length);
   const etaDays = total.pending > 0 && avg > 0 ? Math.ceil(total.pending / avg) : null;
 
-  // Workload bars: biggest project first (true scale across projects).
+  // Workload bars: biggest project first (each bar = its own completion).
   const workload = [...projects]
     .sort((a, b) => b.stats.total - a.stats.total)
     .map((p) => ({ name: p.name, stats: p.stats }));
@@ -302,7 +305,7 @@ export default function Home() {
                     Quy mô &amp; Tồn đọng dự án
                   </h2>
                   <p className="text-[13px] leading-5 text-ink-soft">
-                    Tỷ trọng task thực tế giữa {projects.length} dự án
+                    Tỷ lệ hoàn thành task của {projects.length} dự án
                   </p>
                 </header>
                 <WorkloadBars rows={workload} />

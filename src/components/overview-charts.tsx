@@ -194,17 +194,14 @@ export function VelocityChart({
 export type WorkloadRow = { name: string; stats: Stats };
 
 /**
- * True-scale stacked horizontal bars: every track is the same width (the
- * largest project's total), so bar length compares workload across projects
- * while the filled part compares completion. `done/total` stays as text.
+ * Stacked horizontal completion bars: each full-width bar is 100% of that
+ * project's own tasks (done + pending). Project size stays as `done/total` text.
  */
 export function WorkloadBars({ rows }: { rows: WorkloadRow[] }) {
-  const maxTotal = Math.max(1, ...rows.map((r) => r.stats.total));
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-4">
         {rows.map((r) => {
-          const scale = (r.stats.total / maxTotal) * 100;
           const donePct = r.stats.total ? (r.stats.done / r.stats.total) * 100 : 0;
           return (
             <div key={r.name} className="flex flex-col gap-1">
@@ -216,22 +213,16 @@ export function WorkloadBars({ rows }: { rows: WorkloadRow[] }) {
                   {r.stats.done.toLocaleString("en-US")} / {r.stats.total.toLocaleString("en-US")}
                 </span>
               </div>
-              {/* Outer track = the project's share of the largest workload;
-                  inner fill = its completion share of that track. */}
               <div
-                className="w-full h-3 rounded-sm overflow-hidden flex"
-                style={{ background: TRACK }}
-              >
-                <span
-                  className="block h-full"
-                  style={{
-                    width: `${scale}%`,
-                    background: `linear-gradient(to right, ${DONE} ${donePct}%, ${PENDING} ${donePct}%)`,
-                  }}
-                  role="img"
-                  aria-label={`${r.name}: ${r.stats.done}/${r.stats.total} task (${Math.round(donePct)}%)`}
-                />
-              </div>
+                className="w-full h-3 rounded-sm"
+                style={{
+                  background: r.stats.total
+                    ? `linear-gradient(to right, ${DONE} ${donePct}%, ${PENDING} ${donePct}%)`
+                    : TRACK,
+                }}
+                role="img"
+                aria-label={`${r.name}: ${r.stats.done}/${r.stats.total} task (${Math.round(donePct)}%)`}
+              />
             </div>
           );
         })}
@@ -248,7 +239,7 @@ export function WorkloadBars({ rows }: { rows: WorkloadRow[] }) {
           </span>
         </div>
         <span className="text-[11px] leading-4 font-semibold tracking-[0.2px] text-ink-soft">
-          Tỷ lệ thực tế
+          % theo từng dự án
         </span>
       </div>
     </div>
@@ -318,4 +309,4 @@ export function SpecDonut({ total, slices }: { total: number; slices: DonutSlice
   );
 }
 
-export { DONE as CHART_DONE_COLOR, PENDING as CHART_PENDING_COLOR, BROWN as CHART_BROWN_COLOR, NEAR as CHART_NEAR_COLOR };
+export { DONE as CHART_DONE_COLOR, PENDING as CHART_PENDING_COLOR, BROWN as CHART_BROWN_COLOR, NEAR as CHART_NEAR_COLOR, TRACK as CHART_EMPTY_COLOR };

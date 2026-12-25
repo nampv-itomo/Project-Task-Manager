@@ -151,7 +151,7 @@ Per-component notes below.
   problem. `%` stays multi-encoded (bar width + `done/total` badge), so colour
   is never the sole channel.
 - `overview-charts.tsx` (server components) — the `/` overview's three
-  charts (`VelocityChart` area+line of daily completions, `WorkloadBars` true-scale
+  charts (`VelocityChart` area+line of daily completions, `WorkloadBars` per-project completion
   stacked bars, `SpecDonut` spec-health donut). Raw SVG painted
   with the **`du-an` design tokens** from `globals.css` (`var(--color-primary)`
   teal, `--color-secondary*` brown/peach, `--color-surface-*`, `--color-ink*`,
@@ -159,7 +159,7 @@ Per-component notes below.
   every segment carries its number as text (colour never the sole channel).
   Data: `dailyDoneSeries()` from `src/lib/db.ts`, fed by the watch tick.
   Exports `CHART_DONE_COLOR` / `CHART_PENDING_COLOR` / `CHART_BROWN_COLOR` /
-  `CHART_NEAR_COLOR` for the page's donut slices.
+  `CHART_NEAR_COLOR` / `CHART_EMPTY_COLOR` for the page's donut slices.
 - **Invariant — these stay Server Components, so they must not pass a function
   prop to an Astryx Client Component** (`ProgressBar.formatValueLabel`,
   `Table` renderers, …): React serialises props across the server→client

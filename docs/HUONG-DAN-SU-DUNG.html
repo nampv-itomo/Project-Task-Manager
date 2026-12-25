@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Task Manager — Hướng dẫn sử dụng</title>
+<style>
+:root{
+  --primary:#0b5cad; --primary-dark:#084a8c; --bg:#f5f6f8; --panel:#ffffff;
+  --text:#1f2937; --muted:#6b7280; --border:#d9dde3; --accent:#e8f1fa;
+  --warn-bg:#fff7e6; --warn-border:#f0c36d; --note-bg:#eef6ff; --note-border:#9cc3e5;
+  --danger-bg:#fdecec; --danger-border:#e5a3a3; --ok:#1a7f37;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Inter","Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.65;color:var(--text);background:var(--bg)}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline}
+/* Layout */
+.layout{display:flex;min-height:100vh}
+nav.toc{position:fixed;top:0;left:0;bottom:0;width:290px;background:#0e2a47;color:#dbe7f3;overflow-y:auto;padding:18px 14px 40px;z-index:40}
+nav.toc .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;border-bottom:1px solid rgba(255,255,255,.15);margin-bottom:12px}
+nav.toc .brand .logo{width:34px;height:34px;border-radius:6px;background:var(--primary);flex-shrink:0}
+nav.toc .brand b{font-size:15px;color:#fff;display:block;line-height:1.2}
+nav.toc .brand small{color:#9fb6cc;font-size:11px}
+nav.toc .filter{width:100%;padding:7px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:12px;margin-bottom:10px;outline:none}
+nav.toc .filter::placeholder{color:#9fb6cc}
+nav.toc ul{list-style:none;margin:0;padding:0}
+nav.toc li a{display:block;padding:5px 10px;border-radius:5px;color:#c8d8e8;font-size:12.5px}
+nav.toc li a:hover{background:rgba(255,255,255,.1);text-decoration:none}
+nav.toc li a.chapter{font-weight:700;color:#fff;margin-top:10px;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+nav.toc li a.active{background:var(--primary);color:#fff}
+nav.toc li.hidden{display:none}
+main{margin-left:290px;flex:1;min-width:0;padding:34px 44px 90px;max-width:1060px}
+/* Header */
+header.doc{border-bottom:3px solid var(--primary);padding-bottom:18px;margin-bottom:26px}
+header.doc h1{margin:0 0 6px;font-size:27px;color:var(--primary-dark)}
+header.doc .meta{color:var(--muted);font-size:12.5px}
+header.doc .meta span{margin-right:16px}
+/* Sections */
+section.chapter{margin-top:44px}
+section.chapter>h2{font-size:21px;color:var(--primary-dark);border-bottom:2px solid var(--border);padding-bottom:8px;margin:0 0 6px}
+section.chapter>.lead{color:var(--muted);margin:0 0 18px}
+section.feature{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:22px 26px;margin:20px 0}
+section.feature h3{margin:0 0 4px;font-size:17px;color:#12365c}
+section.feature .path{font-size:12px;color:var(--muted);margin-bottom:10px}
+section.feature .path code{background:var(--accent);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:11.5px;color:var(--primary-dark)}
+.roles{margin:0 0 12px}
+.role{display:inline-block;font-size:11px;font-weight:600;border-radius:10px;padding:2px 10px;margin-right:6px;background:var(--accent);color:var(--primary-dark);border:1px solid var(--note-border)}
+.role.admin{background:#fdecec;color:#a12626;border-color:var(--danger-border)}
+.role.all{background:#e9f7ec;color:var(--ok);border-color:#a9d8b1}
+ol.steps{margin:10px 0;padding-left:22px}
+ol.steps li{margin:7px 0}
+ol.steps li b{color:#12365c}
+kbd{background:#eef1f4;border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11.5px;font-family:ui-monospace,Consolas,monospace}
+code{font-family:ui-monospace,Consolas,monospace}
+pre{background:#0e2a47;color:#dbe7f3;padding:12px 14px;border-radius:6px;overflow-x:auto;font-size:12.5px;line-height:1.55}
+pre code{color:inherit}
+/* Figures */
+figure{margin:16px 0;padding:0}
+figure img{max-width:100%;border:1px solid var(--border);border-radius:6px;box-shadow:0 1px 4px rgba(15,40,70,.12);cursor:zoom-in;display:block;background:#fff}
+figcaption{font-size:12px;color:var(--muted);margin-top:6px}
+figcaption b{color:var(--primary-dark)}
+.figrow{display:flex;gap:14px;flex-wrap:wrap}
+.figrow figure{flex:1 1 320px;min-width:280px}
+/* Callouts */
+.note,.warn,.danger{border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px;border:1px solid}
+.note{background:var(--note-bg);border-color:var(--note-border)}
+.warn{background:var(--warn-bg);border-color:var(--warn-border)}
+.danger{background:var(--danger-bg);border-color:var(--danger-border)}
+/* chỉ <b> đầu tiên (tiêu đề callout) mới xuống dòng; <b> trong câu giữ nguyên inline */
+.note>b:first-child,.warn>b:first-child,.danger>b:first-child{display:block;margin-bottom:2px}
+/* Tables */
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px;background:#fff}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent);color:var(--primary-dark)}
+tr:nth-child(even) td{background:#fafbfc}
+/* Status chips */
+.st{display:inline-block;border-radius:4px;padding:1px 8px;font-size:11.5px;font-weight:600;border:1px solid;margin:1px 2px}
+.st.draft{background:#f1f3f5;color:#4b5563;border-color:#cbd2d9}
+.st.check{background:#fff7e0;color:#8a6d1a;border-color:#e3cf8a}
+.st.approve{background:#ffefe0;color:#9a5b13;border-color:#e8c39a}
+.st.ok{background:#e9f7ec;color:var(--ok);border-color:#a9d8b1}
+.st.sent{background:#e8f1fa;color:var(--primary-dark);border-color:#9cc3e5}
+.st.won{background:#e0f5f0;color:#0f6e5d;border-color:#93d3c5}
+.st.lost{background:#fdecec;color:#a12626;border-color:var(--danger-border)}
+.st.dead{background:#f1f3f5;color:#6b7280;border-color:#cbd2d9}
+/* Lightbox */
+#lightbox{position:fixed;inset:0;background:rgba(10,20,35,.88);display:none;align-items:center;justify-content:center;z-index:100;cursor:zoom-out;padding:24px}
+#lightbox img{max-width:96vw;max-height:92vh;border-radius:6px;box-shadow:0 8px 40px rgba(0,0,0,.5)}
+#lightbox.open{display:flex}
+#totop{position:fixed;right:26px;bottom:26px;width:42px;height:42px;border-radius:50%;background:var(--primary);color:#fff;border:none;font-size:18px;cursor:pointer;display:none;z-index:60;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#menubtn{display:none;position:fixed;top:12px;left:12px;z-index:50;background:var(--primary);color:#fff;border:none;border-radius:6px;padding:8px 12px;font-size:14px;cursor:pointer}
+@media (max-width:960px){
+  nav.toc{transform:translateX(-100%);transition:transform .25s}
+  nav.toc.open{transform:translateX(0)}
+  main{margin-left:0;padding:64px 18px 80px}
+  #menubtn{display:block}
+}
+@media print{
+  nav.toc,#totop,#menubtn,#lightbox{display:none!important}
+  main{margin:0;max-width:none;padding:0}
+  section.feature{border:none;padding:8px 0;break-inside:avoid-page}
+  figure img{box-shadow:none;cursor:default}
+  body{background:#fff;font-size:12px}
+  section.chapter{break-before:page}
+}
+</style>
+</head>
+<body>
+<button id="menubtn" aria-label="Mở mục lục">☰ Mục lục</button>
+<div class="layout">
+<nav class="toc" id="toc">
+  <div class="brand"><div class="logo"></div><div><b>Project Task Manager</b><small>Hướng dẫn sử dụng · v1.0</small></div></div>
+  <input class="filter" id="tocfilter" type="search" placeholder="Lọc nhanh mục lục…" aria-label="Lọc mục lục">
+  <ul id="toclist">
+    <li><a class="chapter" href="#chuong-1">1. Giới thiệu &amp; cài đặt</a></li>
+    <li><a href="#cn-1-1">1.1 Ứng dụng làm gì</a></li>
+    <li><a href="#cn-1-2">1.2 Cài đặt &amp; khởi chạy</a></li>
+    <li><a href="#cn-1-3">1.3 Cấu trúc dự án chuẩn Spec Kit</a></li>
+    <li><a class="chapter" href="#chuong-2">2. Màn hình Tổng quan</a></li>
+    <li><a href="#cn-2-1">2.1 Xem tiến độ toàn cục</a></li>
+    <li><a href="#cn-2-2">2.2 Đọc 3 biểu đồ</a></li>
+    <li><a class="chapter" href="#chuong-3">3. Quản lý dự án</a></li>
+    <li><a href="#cn-3-1">3.1 Thêm dự án</a></li>
+    <li><a href="#cn-3-2">3.2 Sửa dự án</a></li>
+    <li><a href="#cn-3-3">3.3 Gỡ dự án</a></li>
+    <li><a href="#cn-3-4">3.4 Ý nghĩa pill trạng thái</a></li>
+    <li><a class="chapter" href="#chuong-4">4. Chi tiết dự án</a></li>
+    <li><a href="#cn-4-1">4.1 Danh sách spec &amp; Auto-check</a></li>
+    <li><a class="chapter" href="#chuong-5">5. Chi tiết spec &amp; task</a></li>
+    <li><a href="#cn-5-1">5.1 Lọc task theo trạng thái</a></li>
+    <li><a href="#cn-5-2">5.2 Đọc phase &amp; task</a></li>
+    <li><a class="chapter" href="#chuong-6">6. Lịch sử thông báo</a></li>
+    <li><a href="#cn-6-1">6.1 Lọc &amp; phân trang</a></li>
+    <li><a href="#cn-6-2">6.2 Các trạng thái gửi</a></li>
+    <li><a class="chapter" href="#chuong-7">7. Giao diện &amp; điều hướng</a></li>
+    <li><a href="#cn-7-1">7.1 Sidebar, sáng/tối, mobile</a></li>
+    <li><a class="chapter" href="#chuong-8">8. Auto-watch &amp; Telegram</a></li>
+    <li><a href="#cn-8-1">8.1 Quy tắc gửi thông báo</a></li>
+    <li><a href="#cn-8-2">8.2 Bật Telegram</a></li>
+    <li><a href="#cn-8-3">8.3 Biến môi trường</a></li>
+    <li><a class="chapter" href="#chuong-9">9. Khắc phục sự cố</a></li>
+    <li><a href="#cn-9-1">9.1 Bảng tra lỗi thường gặp</a></li>
+    <li><a href="#cn-9-2">9.2 Lệnh thường dùng</a></li>
+  </ul>
+</nav>
+<main>
+<header class="doc">
+  <h1>Project Task Manager — Hướng dẫn sử dụng</h1>
+  <div class="meta"><span><b>Phiên bản tài liệu:</b> 1.0</span><span><b>Ngày cập nhật:</b> 18/12/2026</span><span><b>Ngôn ngữ giao diện chụp:</b> tiếng Việt</span><span><b>Cổng:</b> 3600</span></div>
+  <p>Ứng dụng web theo dõi tiến độ task của các dự án theo chuẩn <b>Spec Kit</b> (<code>specs/&lt;slug&gt;/tasks.md</code>), tự động phát hiện task mới hoàn thành và gửi thông báo qua <b>Telegram</b>. Dành cho người vừa dùng giao diện hằng ngày vừa tự vận hành server.</p>
+  <div class="note"><b>Cách đọc tài liệu này</b> Mỗi chức năng gồm: đường dẫn menu, vai trò sử dụng được, các bước đánh số kèm ảnh chụp thật và lưu ý nghiệp vụ. Bấm ảnh để phóng to. Tài liệu in được (<kbd>Ctrl</kbd>+<kbd>P</kbd> / <kbd>⌘</kbd>+<kbd>P</kbd>) — mỗi chương bắt một trang mới.</div>
+  <div class="warn"><b>Vai trò</b> Ứng dụng <b>không có hệ thống đăng nhập và không phân quyền</b>. Bất kỳ ai mở được địa chỉ server đều xem và thao tác được mọi chức năng. Vì vậy chỉ nên chạy trong mạng nội bộ hoặc đặt sau một lớp bảo mật riêng.</div>
+</header>
+
+<section class="chapter" id="chuong-1">
+<h2>1. Giới thiệu &amp; cài đặt</h2>
+<p class="lead">Yêu cầu môi trường, cách chạy dev/production và cấu trúc thư mục mà ứng dụng đọc.</p>
+
+<section class="feature" id="cn-1-1">
+<h3>1.1 Ứng dụng làm gì</h3>
+<div class="path">Vai trò: <span class="role all">Mọi người (không cần đăng nhập)</span></div>
+<p>Ứng dụng đọc các thư mục dự án trên máy chạy server, đếm task trong <code>tasks.md</code> và hiển thị tiến độ. Một job nền trong server mỗi 60 giây đọc lại các file đó; khi thấy task <b>vừa</b> chuyển từ chưa xong sang xong, nó gửi một tin nhắn Telegram.</p>
+<table>
+<tr><th>Thành phần</th><th>Chi tiết</th></tr>
+<tr><td>Giao diện</td><td>Next.js 16 (App Router) + React 19, tiếng Việt, hỗ trợ sáng/tối</td></tr>
+<tr><td>Dữ liệu</td><td>SQLite tại <code>data/projects.db</code> (đã gitignore)</td></tr>
+<tr><td>Node.js</td><td>≥ 24 (bộ test chạy <code>.ts</code> trực tiếp bằng <code>node --test</code>)</td></tr>
+<tr><td>Hệ điều hành</td><td>macOS hoặc Linux — trình chọn thư mục chỉ hỗ trợ 2 hệ này</td></tr>
+<tr><td>Cổng mặc định</td><td><b>3600</b></td></tr>
+</table>
+<div class="note"><b>Quan trọng — ứng dụng chỉ đọc</b> Ứng dụng <b>không bao giờ ghi</b> vào thư mục dự án được theo dõi. Toàn bộ thao tác là đọc file và thống kê; <code>tasks.md</code> của bạn không bị sửa bởi ứng dụng.</div>
+</section>
+
+<section class="feature" id="cn-1-2">
+<h3>1.2 Cài đặt &amp; khởi chạy</h3>
+<div class="path">Vai trò: <span class="role admin">Người vận hành</span></div>
+<p><b>Cài dependencies:</b></p>
+<pre><code>npm install</code></pre>
+<p><b>Chạy chế độ phát triển</b> (mở tại <code>http://localhost:3600</code>):</p>
+<pre><code>npm run dev</code></pre>
+<div class="warn"><b>Job auto-watch vẫn chạy trong dev</b> Mỗi 60 giây job vẫn quét và có thể gửi Telegram thật. Nếu không muốn, thêm <code>TASK_WATCH_ENABLED=0</code> vào <code>.env.local</code> rồi chạy lại.</div>
+<p><b>Chạy chế độ production:</b></p>
+<pre><code>npm run build
+npm run start        # hoặc chạy nền bằng PM2:
+pm2 start ecosystem.config.js
+pm2 logs project-task-manager     # xem log tick / notify
+pm2 reload project-task-manager   # áp dụng thay đổi sau khi build lại</code></pre>
+<div class="danger"><b>PM2 phải giữ instances: 1</b> Giá trị này đã đặt sẵn trong <code>ecosystem.config.js</code>. SQLite không chạy cluster được, và job watch cần đúng 1 instance — chạy 2 instance sẽ <b>gửi trùng thông báo</b>.</div>
+</section>
+
+<section class="feature" id="cn-1-3">
+<h3>1.3 Cấu trúc dự án chuẩn Spec Kit</h3>
+<div class="path">Vai trò: <span class="role admin">Người vận hành</span></div>
+<p>Mỗi dự án thêm vào ứng dụng phải có cấu trúc sau. Đây là <b>nguồn sự thật duy nhất</b> về task:</p>
+<pre><code>&lt;du-an&gt;/
+  specs/
+    &lt;slug&gt;/
+      tasks.md        ← nguồn sự thật duy nhất về task</code></pre>
+<p><b>Định dạng dòng task trong <code>tasks.md</code>:</b></p>
+<pre><code>- [ ] T001 [P] [US2] Tiêu đề task
+  - Ghi chú thụt lề bên dưới là note của task
+- [x] T002 [P] Task đã xong</code></pre>
+<table>
+<tr><th>Ký hiệu</th><th>Ý nghĩa</th></tr>
+<tr><td><code>- [ ]</code></td><td>Chưa xong — hiển thị dấu <code>○</code> trên giao diện</td></tr>
+<tr><td><code>- [x]</code> hoặc <code>- [X]</code></td><td>Đã xong — hiển thị dấu <code>✓</code></td></tr>
+<tr><td><code>[P]</code>, <code>[US2]</code>…</td><td>Tag ở đầu dòng, hiển thị thành pill màu sau mã task</td></tr>
+<tr><td><code>## </code> (heading)</td><td>Tạo một <b>phase</b> (nhóm task). Task trước heading đầu tiên thuộc phase "Tasks"</td></tr>
+<tr><td>Dòng thụt lề dưới task</td><td>Ghi chú (note) của task đó</td></tr>
+</table>
+<div class="warn"><b>Chỉ hỗ trợ chuẩn Spec Kit</b> Dạng cũ <code>&lt;du-an&gt;/tasks/&lt;slug&gt;/todo.md</code> <b>không còn được hỗ trợ</b> — không có fallback nào. Spec chưa có <code>tasks.md</code> vẫn hiển thị trong danh sách nhưng tính là 0 task.</div>
+</section>
+</section>
+
+<section class="chapter" id="chuong-2">
+<h2>2. Màn hình Tổng quan</h2>
+<p class="lead">Bức tranh toàn cục: tiến độ hợp nhất, 4 chỉ số chính, 3 biểu đồ và bảng tiến độ từng dự án.</p>
+
+<section class="feature" id="cn-2-1">
+<h3>2.1 Xem tiến độ toàn cục</h3>
+<div class="path">Đường dẫn: menu <b>Tổng quan</b> · <code>/</code> · Vai trò: <span class="role all">Mọi người</span></div>
+<ol class="steps">
+<li>Mở ứng dụng hoặc bấm <b>Tổng quan</b> ở menu trái. Trang là màn hình mặc định.</li>
+<li>Đọc <b>hero banner</b> ở trên cùng: phần trăm hoàn thành toàn bộ, ba pill <b>Đã xong</b> / <b>Chưa xong</b> / <b>Tổng</b>, thanh tiến độ và một câu tóm tắt chỉ ra dự án nào đã đạt 100% cùng dự án đang tồn đọng nhiều task nhất.</li>
+<li>Đọc <b>4 thẻ KPI</b> ngay dưới: <i>Dự án đang theo dõi</i>, <i>Tổng số Spec</i>, <i>Task đã xong</i>, <i>Task chưa xong</i>. Mỗi thẻ kèm dòng phụ (ví dụ "84.9% tổng khối lượng").</li>
+<li>Xem <b>bảng Tiến độ từng dự án</b> ở cuối trang: cột <i>Dự án</i> (tên là link + đường dẫn), <i>Spec</i>, <i>Tiến độ</i> (thanh nhỏ + %), <i>Task</i> (done/total), <i>Trạng thái</i>. Bấm tên dự án để đi tới danh sách spec.</li>
+<li>Cần số liệu mới ngay? Bấm <b>Làm mới dữ liệu</b> ở góc phải trên cùng.</li>
+</ol>
+<figure><img src="assets/03-tong-quan/01-tong-quan-toan-canh.png" alt="Toàn cảnh màn hình Tổng quan với hero banner, 4 thẻ KPI, 3 biểu đồ và bảng tiến độ dự án"><figcaption><b>Hình 2.1a</b> — Toàn cảnh <code>/</code>: hero "Toàn cục 85% hoàn thành", 4 thẻ KPI, 3 biểu đồ và bảng 5 dự án. Số liệu trong ảnh là dữ liệu tại thời điểm chụp.</figcaption></figure>
+<div class="note"><b>Trang này không tự làm mới</b> Số liệu là ảnh chụp lúc trang được render. Muốn thấy thay đổi, bấm <b>Làm mới dữ liệu</b>. Chỉ trang chi tiết <b>spec</b> tự làm mới theo chu kỳ của job (xem mục 5).</div>
+</section>
+
+<section class="feature" id="cn-2-2">
+<h3>2.2 Đọc 3 biểu đồ</h3>
+<div class="path">Đường dẫn: <code>/</code> · Vai trò: <span class="role all">Mọi người</span></div>
+<p>Hàng giữa trang có 3 biểu đồ, đọc từ trái sang phải:</p>
+<table>
+<tr><th>Biểu đồ</th><th>Đọc thế nào</th></tr>
+<tr><td><b>Nhịp độ hoàn thành Task</b><br><i>Velocity</i></td><td>Số task hoàn thành mỗi ngày trong <b>7 ngày gần nhất</b>. Đây là <b>dữ liệu thật</b> do job watch ghi lại — ngày nào app chưa chạy hoặc task đã xong sẵn từ trước thì tính 0. Góc phải hiển thị trung bình ngày và ước tính số ngày còn lại để xong phần việc đang theo dõi.</td></tr>
+<tr><td><b>Quy mô &amp; Tồn đọng dự án</b><br><i>Workload</i></td><td>Mỗi thanh là một dự án, cả thanh = <b>100% task của chính dự án đó</b>. Phần teal = đã xong, phần be = còn lại. Bên phải ghi <code>done / total</code>.</td></tr>
+<tr><td><b>Sức khỏe Spec</b><br><i>Spec health</i></td><td>Chia toàn bộ spec thành 4 nhóm: <span class="st ok">Hoàn thành 100%</span> · <span class="st check">Sắp xong (&gt;90%)</span> · <span class="st approve">Đang triển khai</span> · Chưa có task (thiếu <code>tasks.md</code> hoặc file chưa có task nào). Nhóm "Sắp xong" là spec đạt trên 90% nhưng chưa tới 100%.</td></tr>
+</table>
+<div class="note"><b>Mỗi biểu đồ đều ghi số</b> Không biểu đồ nào chỉ dựa vào màu để phân biệt — mọi đoạn đều có con số hoặc nhãn đi kèm, nên vẫn đọc được khi in đen trắng hoặc khi mù màu.</div>
+</section>
+</section>
+
+<section class="chapter" id="chuong-3">
+<h2>3. Quản lý dự án</h2>
+<p class="lead">Thêm, sửa, gỡ dự án và ý nghĩa các pill trạng thái.</p>
+
+<section class="feature" id="cn-3-1">
+<h3>3.1 Thêm dự án</h3>
+<div class="path">Đường dẫn: menu <b>Dự án</b> · <code>/projects</code> · Vai trò: <span class="role admin">Người vận hành</span></div>
+<ol class="steps">
+<li>Bấm <b>Dự án</b> ở menu trái. Thẻ <b>Thêm dự án</b> nằm trên cùng, phụ đề "Trỏ tới thư mục gốc chứa <code>specs/</code>".</li>
+<li>Điền <b>Tên (tuỳ chọn)</b>. Bỏ trống thì ứng dụng lấy theo tên thư mục.</li>
+<li>Điền <b>Đường dẫn dự án</b> — phải là <b>đường dẫn tuyệt đối</b>; hỗ trợ viết tắt <code>~/…</code>. Hoặc bấm <b>Chọn thư mục...</b> để duyệt thư mục trực tiếp.</li>
+<li>Bấm <b>Thêm dự án</b>.</li>
+</ol>
+<div class="figrow">
+<figure><img src="assets/04-du-an/01-danh-sach-du-an.png" alt="Trang Danh sách dự án với form thêm dự án và 5 thẻ dự án"><figcaption><b>Hình 3.1a</b> — <code>/projects</code>: form <i>Thêm dự án</i> phía trên, danh sách 5 dự án phía dưới kèm pill trạng thái và số <code>spec · done/total task</code>.</figcaption></figure>
+<figure><img src="assets/04-du-an/03-chon-thu-muc.png" alt="Hộp thoại Chọn thư mục đang duyệt trên máy chạy server"><figcaption><b>Hình 3.1b</b> — Hộp thoại <i>Chọn thư mục</i>: duyệt trực tiếp trên <b>máy chạy server</b> (không phải máy bạn), thư mục ẩn bị bỏ qua.</figcaption></figure>
+</div>
+<div class="warn"><b>Trình chọn thư mục đọc trên máy server</b> Nếu app chạy trên máy chủ từ xa, hộp thoại này liệt kê thư mục của <b>máy chủ</b>, không phải máy bạn đang mở trình duyệt. Khi đó hãy gõ tay đường dẫn trên máy chủ.</div>
+<p><b>Các thông báo lỗi có thể gặp</b> (hiện ngay dưới form):</p>
+<table>
+<tr><th>Thông báo</th><th>Nguyên nhân</th></tr>
+<tr><td><i>Đường dẫn phải là đường dẫn tuyệt đối.</i></td><td>Đường dẫn tương đối hoặc thiếu <code>/</code> ở đầu.</td></tr>
+<tr><td><i>Thư mục không tồn tại.</i></td><td>Đường dẫn sai chính tả, hoặc thư mục nằm trên máy khác.</td></tr>
+<tr><td><i>Đường dẫn này đã được thêm.</i></td><td>Trùng với một dự án đang có (đường dẫn là duy nhất).</td></tr>
+</table>
+</section>
+
+<section class="feature" id="cn-3-2">
+<h3>3.2 Sửa dự án</h3>
+<div class="path">Đường dẫn: <code>/projects</code> · Vai trò: <span class="role admin">Người vận hành</span></div>
+<ol class="steps">
+<li>Tìm dự án cần đổi, bấm nút <b>Sửa</b> ở góc phải thẻ dự án.</li>
+<li>Hộp thoại <i>Chỉnh sửa dự án</i> mở ra với <b>Tên dự án</b> và <b>Đường dẫn dự án</b> đã điền sẵn.</li>
+<li>Đổi tên hoặc đổi đường dẫn. Muốn chọn lại thư mục, bấm <b>Chọn thư mục…</b> trong hộp thoại.</li>
+<li>Bấm <b>Lưu thay đổi</b>. Đường dẫn mới được kiểm tra lại y như lúc thêm, nên vẫn có thể gặp 3 lỗi ở mục 3.1.</li>
+</ol>
+<figure><img src="assets/04-du-an/02-dialog-sua-du-an.png" alt="Hộp thoại Chỉnh sửa dự án với tên và đường dẫn điền sẵn"><figcaption><b>Hình 3.2a</b> — Hộp thoại <i>Chỉnh sửa dự án</i>: sửa tên, sửa đường dẫn, hoặc bấm <i>Chọn thư mục…</i> rồi <i>Lưu thay đổi</i>.</figcaption></figure>
+<div class="note"><b>Dùng để cứu dự án bị mất thư mục</b> Khi dự án đổi chỗ, pill của nó chuyển sang <span class="st lost">Lỗi</span>. Vào <i>Sửa</i> trỏ lại đường dẫn mới là hết.</div>
+</section>
+
+<section class="feature" id="cn-3-3">
+<h3>3.3 Gỡ dự án</h3>
+<div class="path">Đường dẫn: <code>/projects</code> · Vai trò: <span class="role admin">Người vận hành</span></div>
+<ol class="steps">
+<li>Bấm nút <b>Gỡ</b> ở góc phải thẻ dự án.</li>
+<li>Hộp thoại xác nhận <i>Gỡ dự án?</i> hiện lên với lời nhắc: "Dự án &lt;tên&gt; sẽ bị xoá khỏi danh sách. Thư mục thật trên máy không bị ảnh hưởng."</li>
+<li>Bấm <b>Gỡ dự án</b> để xác nhận, hoặc <b>Huỷ</b> / phím <kbd>Esc</kbd> để bỏ.</li>
+</ol>
+<figure><img src="assets/04-du-an/04-xac-nhan-go-du-an.png" alt="Hộp thoại xác nhận Gỡ dự án với nút Huỷ và Gỡ dự án"><figcaption><b>Hình 3.3a</b> — Hộp thoại <i>Gỡ dự án?</i> yêu cầu xác nhận trước khi xoá.</figcaption></figure>
+<div class="warn"><b>Gỡ chỉ xoá khỏi danh sách</b> Thư mục thật và toàn bộ <code>tasks.md</code> trên máy <b>không bị đụng tới</b>. Trong ứng dụng: dự án và snapshot theo dõi của nó bị xoá, nhưng <b>lịch sử thông báo được giữ lại</b> làm sử dụng.</div>
+</section>
+
+<section class="feature" id="cn-3-4">
+<h3>3.4 Ý nghĩa pill trạng thái</h3>
+<div class="path">Đường dẫn: <code>/projects</code> và <code>/</code> · Vai trò: <span class="role all">Mọi người</span></div>
+<table>
+<tr><th>Pill</th><th>Nghĩa</th><th>Cần làm gì</th></tr>
+<tr><td><span class="st ok">100% Hoàn thành</span></td><td>Toàn bộ task của mọi spec đã xong.</td><td>Không. Spec chuyển sang chế độ theo dõi nhẹ.</td></tr>
+<tr><td><span class="st check">N% · Còn M task</span></td><td>Đang triển khai, còn việc.</td><td>Theo dõi bình thường.</td></tr>
+<tr><td><span class="st draft">Chưa có specs/</span></td><td>Thư mục tồn tại nhưng chưa có spec nào theo chuẩn Spec Kit.</td><td>Tạo <code>specs/&lt;slug&gt;/tasks.md</code>.</td></tr>
+<tr><td><span class="st lost">Lỗi</span></td><td>Thư mục dự án không còn tồn tại (bị đổi tên, xoá hoặc di chuyển).</td><td>Vào <i>Sửa</i> trỏ lại đường dẫn (mục 3.2).</td></tr>
+</table>
+<div class="note"><b>Màu luôn đi kèm chữ</b> Mỗi pill đều có nhãn chữ rõ ràng, không chỉ dựa vào màu sắc để phân biệt trạng thái.</div>
+</section>
+</section>
+
+<section class="chapter" id="chuong-4">
+<h2>4. Chi tiết dự án</h2>
+<p class="lead">Danh sách spec của một dự án, kèm thông tin auto-check và thông báo gần đây.</p>
+
+<section class="feature" id="cn-4-1">
+<h3>4.1 Danh sách spec &amp; Auto-check</h3>
+<div class="path">Đường dẫn: <code>/projects</code> → bấm tên dự án · <code>/projects/&lt;id&gt;</code> · Vai trò: <span class="role all">Mọi người</span></div>
+<ol class="steps">
+<li>Từ <code>/projects</code>, bấm <b>tên dự án</b>. Breadcrumb ở trên cùng cho biết đang ở đâu; có nút <b>Back</b> để quay lại.</li>
+<li>Đọc <b>banner tiến độ</b>: <code>done / total</code>, ba pill <i>Đã xong</i> / <i>Chưa xong</i> / <i>Tổng</i> và thanh tiến độ full-width.</li>
+<li>Xem <b>danh sách spec</b> ở cột trái (chiếm 8/12 cột). Mỗi spec là một hàng: slug, pill <code>done/total</code> và thanh tiến độ nhỏ. Hàng đang được chọn được tô nền khác đi. Bấm một spec để mở trang chi tiết.</li>
+<li>Đọc cột phải:
+  <ul>
+  <li><b>Auto-check</b> — <i>Chu kỳ</i> (ví dụ 60s), <i>Spec theo dõi</i> (bao nhiêu đang chạy / đã 100%), <i>Kiểm tra lúc</i>, <i>Thay đổi gần nhất</i>.</li>
+  <li><b>Thông báo gần đây</b> — 10 dòng log Telegram mới nhất của dự án: loại sự kiện, slug, thời gian.</li>
+  </ul></li>
+<li>Bấm <b>Làm mới</b> ở góc phải để đọc lại dữ liệu tức thì.</li>
+</ol>
+<figure><img src="assets/05-chi-tiet-du-an/01-chi-tiet-du-an.png" alt="Trang chi tiết dự án với banner tiến độ, danh sách spec, thẻ Auto-check và Thông báo gần đây"><figcaption><b>Hình 4.1a</b> — Chi tiết dự án <i>ITOMO REPORT</i>: banner 79/79, danh sách spec, thẻ <i>Auto-check</i> và <i>Thông báo gần đây</i> (10 dòng).</figcaption></figure>
+<div class="warn"><b>Trang này không tự làm mới</b> Đây là thiết kế có chủ đích. Dữ liệu là ảnh chụp lúc render — bấm <b>Làm mới</b> khi cần thấy thay đổi. Chỉ trang chi tiết <b>spec</b> mới tự refresh.</div>
+<div class="note"><b>Thời gian hiển thị theo UTC+7</b> Mọi mốc thời gian trên giao diện được quy về múi giờ UTC+7. Di chuột lên các pill thời gian sẽ thấy tooltip chứa mốc giờ đầy đủ.</div>
+</section>
+</section>
+
+<section class="chapter" id="chuong-5">
+<h2>5. Chi tiết spec &amp; task</h2>
+<p class="lead">Xem từng task theo phase, lọc theo trạng thái, và trang duy nhất tự làm mới.</p>
+
+<section class="feature" id="cn-5-1">
+<h3>5.1 Lọc task theo trạng thái</h3>
+<div class="path">Đường dẫn: <code>/projects</code> → dự án → spec · <code>/projects/&lt;id&gt;/specs/&lt;slug&gt;</code> · Vai trò: <span class="role all">Mọi người</span></div>
+<ol class="steps">
+<li>Ở đầu phần nội dung có hàng tab: <b>Tất cả (144)</b> · <b>Chưa xong (30)</b> · <b>Đã xong (114)</b>. Số trong ngoặc là số task của từng nhóm.</li>
+<li>Bấm <b>Chưa xong</b> để chỉ xem việc còn lại. URL đổi thành <code>?status=pending</code>.</li>
+<li>Vì lọc qua URL, bạn có thể <b>copy link gửi cho người khác</b> — họ mở ra sẽ thấy đúng bộ lọc đó. Nút Back cũng giữ nguyên bộ lọc.</li>
+</ol>
+<div class="figrow">
+<figure><img src="assets/06-chi-tiet-spec/01-chi-tiet-spec.png" alt="Trang chi tiết spec với tab Tất cả đang chọn và danh sách phase"><figcaption><b>Hình 5.1a</b> — Tab <i>Tất cả (144)</i> đang chọn: hiện cả task xong lẫn chưa xong, phase đầu mở sẵn.</figcaption></figure>
+<figure><img src="assets/06-chi-tiet-spec/02-loc-chua-xong.png" alt="Trang chi tiết spec với tab Chưa xong đang chọn"><figcaption><b>Hình 5.1b</b> — Tab <i>Chưa xong (30)</i> đang chọn (<code>?status=pending</code>): chỉ còn task chưa xong.</figcaption></figure>
+</div>
+<div class="note"><b>Thanh tiến độ luôn tính theo toàn bộ</b> Khi lọc "Chưa xong", số ở nhãn phase đổi thành <code>pending/total</code> nhưng <b>thanh tiến độ vẫn hiển thị % đã hoàn thành trên tổng số</b> — để bạn không bị hiểu sai mức độ xong việc.</div>
+</section>
+
+<section class="feature" id="cn-5-2">
+<h3>5.2 Đọc phase &amp; task</h3>
+<div class="path">Đường dẫn: <code>/projects/&lt;id&gt;/specs/&lt;slug&gt;</code> · Vai trò: <span class="role all">Mọi người</span></div>
+<ol class="steps">
+<li>Đọc <b>thanh tiến độ + dải auto-check</b> trên cùng: <code>done/pending/total</code>, rồi dòng <i>Chu kỳ · Kiểm tra · Thay đổi</i>.</li>
+<li>Cột trái là <b>danh sách spec</b> của dự án để chuyển nhanh; slug đang xem được tô đậm.</li>
+<li>Cột phải là các <b>phase</b>. Mỗi phase là một khối bấm được (mở/đóng), tiêu đề kèm pill <code>done/total</code> và thanh tiến độ. <b>Phase đầu tiên mở sẵn</b>; các phase khác bấm tiêu đề để mở.</li>
+<li>Trong mỗi phase, mỗi task hiển thị: dấu <code>✓</code>/<code>○</code> · mã task (font mono) · các tag dạng pill · tiêu đề · danh sách ghi chú thụt lề bên dưới.</li>
+<li>Bấm <b>Làm mới</b> ở góc phải nếu muốn đọc tức thì.</li>
+</ol>
+<div class="note"><b>Đây là trang duy nhất tự làm mới</b> Trang tự refresh đúng theo chu kỳ của job (mặc định 60s). Khi bạn chuyển sang tab khác, việc refresh tạm dừng; quay lại tab sẽ refresh ngay. Vị trí cuộn và các phase đang mở <b>được giữ nguyên</b> sau mỗi lần refresh.</div>
+<div class="note"><b>Nội dung task là dữ liệu bạn tự viết</b> Ứng dụng chỉ hiển thị nguyên văn tiêu đề và ghi chú trong <code>tasks.md</code>, không dịch hay chỉnh sửa.</div>
+</section>
+</section>
+
+<section class="chapter" id="chuong-6">
+<h2>6. Lịch sử thông báo</h2>
+<p class="lead">Toàn bộ log thông báo của mọi dự án — dùng để kiểm tra Telegram có gửi được hay không.</p>
+
+<section class="feature" id="cn-6-1">
+<h3>6.1 Lọc &amp; phân trang</h3>
+<div class="path">Đường dẫn: menu <b>Lịch sử thông báo</b> · <code>/notifications</code> · Vai trò: <span class="role all">Mọi người</span></div>
+<ol class="steps">
+<li>Bấm <b>Lịch sử thông báo</b> ở menu trái. Badge trên menu cho biết tổng số bản ghi đang giữ.</li>
+<li>Dùng hàng chip lọc: <b>Tất cả</b> · <b>Spec hoàn thành</b> · <b>Task hoàn thành</b>. Chọn xong URL thành <code>?kind=…</code>, chia sẻ được.</li>
+<li>Đọc bảng: <i>Thời gian</i> · <i>Dự án</i> (link) · <i>Loại sự kiện</i> · <i>Spec &amp; Task</i> (slug + danh sách mã task + ghi chú lỗi nếu có) · <i>Trạng thái</i>.</li>
+<li>Đổi số dòng mỗi trang bằng ô <b>Số bản ghi</b> cuối trang: 10 / 20 / 50 / 100 (mặc định <b>20</b>).</li>
+<li>Chuyển trang bằng các nút <b>chevron</b> hoặc số trang (cửa sổ 5 trang + trang cuối).</li>
+<li>Bấm <b>Làm mới</b> ở góc phải để đọc lại.</li>
+</ol>
+<div class="figrow">
+<figure><img src="assets/07-lich-su-thong-bao/02-lich-su-tat-ca.png" alt="Trang Lịch sử thông báo với chip Tất cả đang chọn"><figcaption><b>Hình 6.1a</b> — <code>/notifications</code> với chip <i>Tất cả</i>: 200 bản ghi, 20 dòng mỗi trang, chân trang hiện "Trang 1/10 · hiển thị 1–20/200".</figcaption></figure>
+<figure><img src="assets/07-lich-su-thong-bao/01-lich-su-loc-spec-hoan-thanh.png" alt="Trang Lịch sử thông báo đã lọc theo Spec hoàn thành"><figcaption><b>Hình 6.1b</b> — Đã lọc <i>Spec hoàn thành</i> (<code>?kind=spec_completed</code>): chỉ còn các mốc spec đạt 100%.</figcaption></figure>
+</div>
+<div class="note"><b>Chỉ giữ 200 bản ghi gần nhất</b> Lịch sử tự cắt bớt, luôn giữ lại 200 dòng mới nhất. Muốn lưu lâu hơn thì xuất ra trước khi bị cắt.</div>
+<div class="note"><b>Bộ lọc và số dòng giữ độc lập</b> Đổi bộ lọc sẽ trở về trang 1 nhưng giữ nguyên số dòng; đổi số dòng cũng vậy. Nếu tự tay gõ <code>?page=</code> vượt quá trang cuối, ứng dụng tự đưa về trang 1.</div>
+</section>
+
+<section class="feature" id="cn-6-2">
+<h3>6.2 Các trạng thái gửi</h3>
+<div class="path">Đường dẫn: <code>/notifications</code> · Vai trò: <span class="role all">Mọi người</span></div>
+<table>
+<tr><th>Trạng thái</th><th>Nghĩa</th><th>Cách xử lý</th></tr>
+<tr><td><span class="st ok">Đã gửi</span></td><td>Telegram đã nhận và giao thành công.</td><td>Không cần làm gì.</td></tr>
+<tr><td><span class="st lost">Gửi lỗi</span></td><td>Chưa gửi được. Ô ghi chú hiện "Đã thử N lần · &lt;lý do&gt;" (đã lọc bỏ thông tin nhạy cảm).</td><td>Kiểm tra token/chat id và kết mạng từ máy server, rồi xem lại sau vài phút — hàng đợi tự thử lại.</td></tr>
+<tr><td><span class="st check">Chưa cấu hình Telegram</span></td><td>Thiếu <code>TELEGRAM_BOT_TOKEN</code> hoặc <code>TELEGRAM_CHAT_ID</code>. Bản ghi này <b>không được thử lại</b>.</td><td>Thêm 2 biến vào <code>.env.local</code> rồi restart (mục 8.2). Các bản cũ vẫn ở trạng thái này.</td></tr>
+<tr><td><span class="st draft">Đang chờ</span></td><td>Mới vào hàng đợi, chưa tới lượt gửi.</td><td>Chờ tick kế tiếp (≤ 60s).</td></tr>
+</table>
+<div class="warn"><b>Thử lại tối đa 5 lần</b> Một bản ghi lỗi được thử lại ở các tick sau, tổng cộng tối đa <b>5 lần</b>. Hết 5 lần mà vẫn lỗi thì bản ghi đứng yên ở <i>Gửi lỗi</i> và không được thử nữa.</div>
+<div class="note"><b>Restart server không mất thông báo</b> Hàng đợi nằm trong SQLite, nên khởi động lại server không làm mất thông báo đang chờ, và cũng không gửi lại thông báo đã gửi thành công.</div>
+</section>
+</section>
+
+<section class="chapter" id="chuong-7">
+<h2>7. Giao diện &amp; điều hướng</h2>
+<p class="lead">Sidebar, chuyển sáng/tối và cách dùng trên điện thoại.</p>
+
+<section class="feature" id="cn-7-1">
+<h3>7.1 Sidebar, sáng/tối, mobile</h3>
+<div class="path">Đường dẫn: mọi trang · Vai trò: <span class="role all">Mọi người</span></div>
+<ol class="steps">
+<li>Menu trái gồm 3 mục: <b>Tổng quan</b>, <b>Dự án</b>, <b>Lịch sử thông báo</b>. Badge số bên cạnh cho biết số dự án và số bản ghi thông báo.</li>
+<li>Chú ý <b>chân sidebar</b>: chấm trạng thái + <i>Auto-check · 60s</i> + giờ kiểm tra gần nhất, kèm dòng "Đồng bộ tự động từ thư mục specs/ trên máy." Chấm xanh = job đang chạy.</li>
+<li>Bấm nút <b>thu gọn sidebar</b> ở cuối menu để chỉ còn icon. Trạng thái thu gọn được <b>ghi nhớ theo máy</b> và áp dụng ngay khi tải lại trang, không bị nhấp nháy.</li>
+<li>Chuyển sáng/tối bằng nút <b>mặt trời/mặt trăng</b> ở góc trên sidebar. Mặc định <b>theo hệ điều hành</b>; bấm một lần để cố định, lựa chọn này được ghi nhớ.</li>
+<li>Khi sidebar đang thu gọn, nút sáng/tối <b>chuyển xuống cuối rail</b> — vẫn bấm được bình thường.</li>
+<li>Trên <b>điện thoại / màn hẹp</b>, menu trái biến mất và thay bằng nút <b>☰</b> ở góc trên; bấm để mở menu dạng drawer.</li>
+</ol>
+<div class="figrow">
+<figure><img src="assets/08-giao-dien/01-che-do-toi.png" alt="Giao diện chế độ tối"><figcaption><b>Hình 7.1a</b> — Chế độ <b>tối</b>. Toàn bộ biểu đồ cũng đổi theo màu nền, không cần tải lại.</figcaption></figure>
+<figure><img src="assets/08-giao-dien/02-sidebar-thu-gon-toi.png" alt="Sidebar thu gọn ở chế độ tối"><figcaption><b>Hình 7.1b</b> — Sidebar <b>thu gọn</b>: chỉ còn icon, nút sáng/tối chuyển xuống cuối rail.</figcaption></figure>
+</div>
+<div class="figrow">
+<figure><img src="assets/08-giao-dien/03-mobile.png" alt="Giao diện mobile với nút menu ở góc trên"><figcaption><b>Hình 7.1c</b> — Khổ <b>mobile</b>: sidebar thay bằng nút <b>☰</b> góc trên trái.</figcaption></figure>
+<figure><img src="assets/08-giao-dien/04-mobile-drawer.png" alt="Drawer menu đang mở trên mobile"><figcaption><b>Hình 7.1d</b> — Drawer menu đang mở, giữ nguyên 3 mục điều hướng.</figcaption></figure>
+</div>
+<div class="note"><b>Trang chi tiết không nằm trong menu</b> <code>/projects/&lt;id&gt;</code> và <code>/projects/&lt;id&gt;/specs/&lt;slug&gt;</code> không có trong menu trái. Khi ở đó, mục <b>Dự án</b> vẫn được đánh dấu đang chọn; quay lại bằng breadcrumb hoặc nút <b>Back</b>.</div>
+</section>
+</section>
+
+<section class="chapter" id="chuong-8">
+<h2>8. Auto-watch &amp; Telegram</h2>
+<p class="lead">Job nền quét mỗi 60 giây, quy tắc gửi thông báo và cách bật Telegram.</p>
+
+<section class="feature" id="cn-8-1">
+<h3>8.1 Quy tắc gửi thông báo</h3>
+<div class="path">Vai trò: <span class="role admin">Tự động (job trong server)</span></div>
+<p>Mỗi 60 giây (mặc định), job trong server làm lần lượt:</p>
+<ol class="steps">
+<li>Đọc lại <code>tasks.md</code> của các spec <b>còn pending</b> trong từng dự án.</li>
+<li>So sánh tập mã task đã <code>[x]</code> với bản ghi trước đó trong SQLite.</li>
+<li>Nếu có task <b>mới</b> hoàn thành → gửi <b>1 tin nhắn gộp theo dự án</b>, ví dụ:
+<pre><code>ProjA · 12/20 task
+• spec-01-us1: T014, T015
+• spec-03-us2: T021</code></pre></li>
+<li>Spec vừa đạt 100% → gửi thêm <b>1 tin nhắn riêng</b>: <code>✅ ProjA / spec-01-us1 — 20/20 task, spec hoàn thành</code>.</li>
+</ol>
+<p><b>Các quy tắc quan trọng cần nhớ:</b></p>
+<table>
+<tr><th>Tình huống</th><th>Ứng xử</th></tr>
+<tr><td>Lần đầu app thấy một spec</td><td>Chỉ ghi mốc ban đầu, <b>không gửi gì</b> — tránh spam toàn bộ task đã xong sẵn.</td></tr>
+<tr><td>Mở lại task (<code>[x]</code> → <code>[ ]</code>)</td><td>Chỉ cập nhật bản ghi, <b>im lặng</b>, không gửi tin nhắn.</td></tr>
+<tr><td>Spec đã đạt 100%</td><td>Chuyển sang chế độ "nhẹ": chỉ kiểm tra thời điểm sửa file. File đổi → tự quay lại theo dõi đầy đủ.</td></tr>
+<tr><td>Đổi thứ tự hoặc format <code>tasks.md</code></td><td>Không gây thông báo giả — việc so sánh theo <b>tập mã task</b>, không theo thứ tự dòng.</td></tr>
+<tr><td>Mạng lỗi / Telegram sập</td><td>Tin nhắn được <b>lưu hàng đợi trong SQLite và thử lại</b> ở các tick sau (tối đa 5 lần).</td></tr>
+<tr><td>Tin nhắn quá dài</td><td>Tự <b>tách thành nhiều tin</b> để không vượt giới hạn 3.500 ký tự mỗi tin.</td></tr>
+<tr><td>Thư mục dự án biến mất</td><td>Job ghi log bỏ qua và <b>không dừng</b> — các dự án khác vẫn được quét bình thường.</td></tr>
+</table>
+<div class="note"><b>Chỉ task chuyển <code>[ ] → [x]</code> trong lúc app đang chạy mới được gửi</b> Đây là lý do hay gặp nhất khi người dùng nghĩ " sao không có thông báo": task đã xong sẵn từ trước khi thêm dự án sẽ không bao giờ được gửi.</div>
+</section>
+
+<section class="feature" id="cn-8-2">
+<h3>8.2 Bật Telegram</h3>
+<div class="path">Vai trò: <span class="role admin">Người vận hành</span></div>
+<ol class="steps">
+<li>Tạo bot qua <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> trên Telegram, lấy <b>token</b>.</li>
+<li>Xác định <b>chat id</b>: user id cá nhân, hoặc id nhóm (dạng <code>-100…</code>).</li>
+<li>Thêm cả hai vào <code>.env.local</code>:</li>
+</ol>
+<pre><code>TELEGRAM_BOT_TOKEN=123456:ABC...
+TELEGRAM_CHAT_ID=123456789</code></pre>
+<ol class="steps" start="4">
+<li><b>Restart server</b> (giá trị được đọc lại mỗi lần gửi, nên không cần build lại — chỉ cần restart).</li>
+<li>Kiểm tra bằng lệnh gửi thử:</li>
+</ol>
+<pre><code>node --conditions=react-server scripts/smoke-telegram.mts</code></pre>
+<div class="note"><b>Chưa cấu hình thì vẫn dùng được</b> Thiếu token/chat id, job <b>vẫn chạy và ghi log bình thường</b>; tin nhắn bị đánh dấu <span class="st check">Chưa cấu hình Telegram</span>. Bật token sau <b>không làm mất mốc ban đầu</b>, nên không bị gửi dồn một loạt tin cũ.</div>
+<div class="danger"><b>Không dán token vào tài liệu hay chat</b> Token cho phép ai đó gửi tin nhắn dưới danh nghĩa bot của bạn. Chỉ để nó trong <code>.env.local</code> (tệp này đã được gitignore).</div>
+</section>
+
+<section class="feature" id="cn-8-3">
+<h3>8.3 Biến môi trường</h3>
+<div class="path">Tệp: <code>.env.local</code> · Vai trò: <span class="role admin">Người vận hành</span></div>
+<table>
+<tr><th>Biến</th><th>Bắt buộc</th><th>Mặc định</th><th>Ý nghĩa</th></tr>
+<tr><td><code>TELEGRAM_BOT_TOKEN</code></td><td>Để gửi được</td><td>—</td><td>Token bot Telegram.</td></tr>
+<tr><td><code>TELEGRAM_CHAT_ID</code></td><td>Để gửi được</td><td>—</td><td>Chat/nhóm nhận thông báo.</td></tr>
+<tr><td><code>TASK_WATCH_INTERVAL_MS</code></td><td>Không</td><td><code>60000</code></td><td>Chu kỳ quét. Giá trị đặt dưới <b>5000</b> sẽ bị bỏ qua và trả về mặc định.</td></tr>
+<tr><td><code>TASK_WATCH_ENABLED</code></td><td>Không</td><td>bật</td><td>Đặt <code>0</code> để tắt hẳn job.</td></tr>
+</table>
+<div class="note"><b>Tắt job thì giao diện cũng nói rõ</b> Khi <code>TASK_WATCH_ENABLED=0</code>, thẻ Auto-check hiện "Auto-check đang tắt" và trang chi tiết spec không còn tự làm mới nữa.</div>
+</section>
+</section>
+
+<section class="chapter" id="chuong-9">
+<h2>9. Khắc phục sự cố</h2>
+<p class="lead">Tra nhanh theo hiện tượng, và danh sách lệnh thường dùng.</p>
+
+<section class="feature" id="cn-9-1">
+<h3>9.1 Bảng tra lỗi thường gặp</h3>
+<div class="path">Vai trò: <span class="role admin">Người vận hành</span></div>
+<table>
+<tr><th>Hiện tượng</th><th>Nguyên nhân &amp; cách xử lý</th></tr>
+<tr><td>Dự án hiện pill <span class="st lost">Lỗi</span></td><td>Thư mục dự án không còn tồn tại (bị đổi tên/xoá/di chuyển). Vào <i>Sửa</i> trỏ lại đường dẫn (mục 3.2).</td></tr>
+<tr><td>Không nhận được Telegram</td><td>Kiểm tra <code>TELEGRAM_BOT_TOKEN</code>/<code>TELEGRAM_CHAT_ID</code> trong <code>.env.local</code> và <b>đã restart server chưa</b>. Xem cột <i>Trạng thái</i> ở <code>/notifications</code>: <i>Chưa cấu hình Telegram</i> = thiếu biến, <i>Gửi lỗi</i> = token/chat sai hoặc mất mạng (chi tiết ở ghi chú dòng đó).</td></tr>
+<tr><td>Task đã <code>[x]</code> từ trước không được thông báo</td><td><b>Đúng thiết kế</b>: mốc ban đầu im lặng. Chỉ task chuyển <code>[ ] → [x]</code> trong lúc app đang chạy mới được gửi (mục 8.1).</td></tr>
+<tr><td>Dự án hiện <span class="st draft">Chưa có specs/</span></td><td>Chưa có <code>specs/&lt;slug&gt;/tasks.md</code> theo chuẩn Spec Kit. Dạng cũ <code>tasks/&lt;slug&gt;/todo.md</code> không được hỗ trợ.</td></tr>
+<tr><td>Trang không tự cập nhật</td><td>Chỉ trang chi tiết <b>spec</b> tự refresh. Các trang khác dùng nút <b>Làm mới</b>.</td></tr>
+<tr><td>Biểu đồ "Nhịp độ hoàn thành" toàn số 0</td><td>Job chưa ghi ngày nào, hoặc các task đều đã xong trước khi app theo dõi. Số liệu chỉ tích luỹ từ các tick về sau.</td></tr>
+<tr><td>Muốn tắt job watch</td><td>Thêm <code>TASK_WATCH_ENABLED=0</code> vào <code>.env.local</code> rồi restart.</td></tr>
+<tr><td>Thông báo bị gửi trùng</td><td>Đang chạy hơn 1 instance (vi phạm <code>instances: 1</code>). Kiểm tra <code>pm2 list</code>.</td></tr>
+<tr><td>Không mở được hộp thoại chọn thư mục đúng ý</td><td>Trình chọn thư mục đọc trên <b>máy chạy server</b>. Nếu app ở máy xa, hãy gõ tay đường dẫn.</td></tr>
+</table>
+<div class="warn"><b>Lỗi đã biết trên giao diện</b> Console trình duyệt báo lỗi regex khi đọc cookie chủ đề (<i>"Invalid regular expression … Unterminated group"</i>) ở mọi trang. Lỗi này <b>không ảnh hưởng</b> chức năng — giao diện sáng/tối vẫn hoạt động đúng — nhưng nên sửa để console sạch.</div>
+</section>
+
+<section class="feature" id="cn-9-2">
+<h3>9.2 Lệnh thường dùng</h3>
+<div class="path">Vai trò: <span class="role admin">Người vận hành</span></div>
+<table>
+<tr><th>Lệnh</th><th>Tác dụng</th></tr>
+<tr><td><code>npm run dev</code></td><td>Chạy dev tại cổng 3600.</td></tr>
+<tr><td><code>npm run build</code></td><td>Build production.</td></tr>
+<tr><td><code>npm run start</code></td><td>Chạy production tại cổng 3600.</td></tr>
+<tr><td><code>npm test</code></td><td>Chạy toàn bộ unit/integration test.</td></tr>
+<tr><td><code>npm run lint</code></td><td>Kiểm tra lint.</td></tr>
+<tr><td><code>node --conditions=react-server scripts/smoke-telegram.mts</code></td><td>Gửi 2 tin nhắn thử (cần <code>.env.local</code>).</td></tr>
+<tr><td><code>sqlite3 data/projects.db "select slug,mode,done,total from spec_watch;"</code></td><td>Xem trạng thái theo dõi từng spec.</td></tr>
+<tr><td><code>sqlite3 data/projects.db "select created_at,kind,status,attempts from notification_log order by id desc limit 10;"</code></td><td>Xem lịch sử gửi thông báo.</td></tr>
+</table>
+<div class="note"><b>Tài liệu kỹ thuật sâu hơn</b> <code>README.md</code> (tổng quan tính năng watch) · <code>src/lib/watch/SKILL.md</code> (logic job và các bất biến) · <code>src/app/SKILL.md</code> (bản đồ route) · <code>tasks/auto-task-watch/spec.md</code> (spec đầy đủ của tính năng watch).</div>
+</section>
+</section>
+</main>
+</div>
+<div id="lightbox" aria-hidden="true"><img alt=""></div>
+<button id="totop" aria-label="Lên đầu trang">↑</button>
+<script>
+// Lightbox phóng to ảnh
+const lb=document.getElementById('lightbox'),lbImg=lb.querySelector('img');
+document.querySelectorAll('figure img').forEach(img=>{img.addEventListener('click',()=>{lbImg.src=img.src;lb.classList.add('open');});});
+lb.addEventListener('click',()=>lb.classList.remove('open'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('open');});
+// Mục lục: lọc nhanh + scroll-spy
+const filter=document.getElementById('tocfilter');
+filter.addEventListener('input',()=>{const q=filter.value.trim().toLowerCase();
+document.querySelectorAll('#toclist li').forEach(li=>{const a=li.querySelector('a');li.classList.toggle('hidden',q&&!a.textContent.toLowerCase().includes(q));});});
+const links=[...document.querySelectorAll('#toclist a[href^="#"]')];
+const targets=links.map(a=>document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+const spy=()=>{let cur=targets[0];for(const t of targets){if(t.getBoundingClientRect().top<140)cur=t;}
+links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+(cur&&cur.id)));};
+window.addEventListener('scroll',spy,{passive:true});spy();
+// Nút lên đầu + menu mobile
+const totop=document.getElementById('totop');
+window.addEventListener('scroll',()=>{totop.style.display=window.scrollY>600?'block':'none';},{passive:true});
+totop.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+const toc=document.getElementById('toc');
+document.getElementById('menubtn').addEventListener('click',()=>toc.classList.toggle('open'));
+document.querySelectorAll('#toclist a').forEach(a=>a.addEventListener('click',()=>toc.classList.remove('open')));
+</script>
+</body>
+</html>
